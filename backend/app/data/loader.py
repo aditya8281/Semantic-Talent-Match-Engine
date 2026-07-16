@@ -15,8 +15,12 @@ class DatasetResolver:
     def load(self) -> pd.DataFrame:
         """Try HF datasets → kagglehub → bundled sample. Returns DataFrame with REQUIRED_COLUMNS."""
         if self._try_huggingface():
-            return self._load_huggingface()
-        logger.warning("HF dataset not available, trying bundled sample")
+            try:
+                return self._load_huggingface()
+            except Exception as exc:
+                logger.warning("HF dataset load failed (%s), falling back to sample", exc)
+        else:
+            logger.warning("HF datasets package not available, trying bundled sample")
         return self._load_sample()
 
     def _try_huggingface(self) -> bool:

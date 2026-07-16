@@ -21,7 +21,8 @@ class Settings(BaseSettings):
     top_k_retrieve: int = 100
     top_k_rerank: int = 10
 
-    # Server
+    # CORS
+    cors_origins: str = "*"
     host: str = "0.0.0.0"
     port: int = 8000
     log_level: str = "info"
