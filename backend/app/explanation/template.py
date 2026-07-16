@@ -14,9 +14,13 @@ CATEGORY_KEYWORDS: dict[str, list[str]] = {
 
 
 def _get_keywords(category: str) -> list[str]:
-    for key in CATEGORY_KEYWORDS:
-        if key in category.upper():
-            return CATEGORY_KEYWORDS[key]
+    upper_cat = category.upper()
+    exact = CATEGORY_KEYWORDS.get(upper_cat)
+    if exact is not None:
+        return exact
+    # Log warning for unrecognized categories
+    logger = __import__("logging").getLogger(__name__)
+    logger.warning("No keyword mapping for category '%s', falling back to SOFTWARE ENGINEER", category)
     return CATEGORY_KEYWORDS.get("SOFTWARE ENGINEER", [])
 
 

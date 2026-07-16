@@ -4,6 +4,9 @@ from app.models.database import get_db
 from app.explanation.template import TemplateExplainer
 from app.explanation.local_llm import LocalLLMExplainer
 from app.config import settings
+import logging
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 _template_explainer = TemplateExplainer()
@@ -32,8 +35,7 @@ async def explain(request: ExplainRequest):
             result = _llm_explainer.explain(request.job_description, resume, request.score)
             return ExplainResponse(**result)
         except Exception as e:
-            # Fall through to template on error
-            pass
+            logger.warning("LLM explanation failed, falling back to template: %s", e)
 
     result = _template_explainer.explain(request.job_description, resume, request.score)
     return ExplainResponse(**result)

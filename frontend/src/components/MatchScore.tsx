@@ -3,11 +3,11 @@ interface MatchScoreProps {
 }
 
 export default function MatchScore({ score }: MatchScoreProps) {
-  const pct = Math.round(score * 100);
+  const pct = Math.min(100, Math.max(0, Math.round(score * 100)));
   const color =
     pct >= 70 ? "bg-green-500" : pct >= 40 ? "bg-yellow-500" : "bg-red-500";
-  const barColor =
-    pct >= 70 ? "bg-green-100" : pct >= 40 ? "bg-yellow-100" : "bg-red-100";
+  const textColor =
+    pct >= 70 ? "text-green-700" : pct >= 40 ? "text-yellow-700" : "text-red-700";
 
   return (
     <div className="flex items-center gap-3">
@@ -17,7 +17,7 @@ export default function MatchScore({ score }: MatchScoreProps) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className={`text-sm font-bold ${barColor.replace("bg-", "text-").replace("-100", "-700")}`}>
+      <span className={`text-sm font-bold ${textColor}`}>
         {pct}%
       </span>
     </div>

@@ -1,5 +1,4 @@
 import sqlite3
-import os
 from pathlib import Path
 
 from app.config import settings
@@ -13,7 +12,7 @@ def get_db() -> sqlite3.Connection:
     if _connection is None:
         db_path = Path(settings.database_path)
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        _connection = sqlite3.connect(str(db_path))
+        _connection = sqlite3.connect(str(db_path), check_same_thread=False)
         _connection.row_factory = sqlite3.Row
         _init_schema(_connection)
     return _connection

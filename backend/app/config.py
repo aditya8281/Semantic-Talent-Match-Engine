@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     # Reproducibility
     random_seed: int = 42
 
-    model_config = {"env_file": "../.env", "env_file_encoding": "utf-8"}
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 
 settings = Settings()

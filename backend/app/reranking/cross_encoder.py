@@ -22,5 +22,6 @@ class CrossEncoderScorer:
         if self._model is None:
             raise RuntimeError("Model not loaded. Call load() first.")
         logits = self._model.predict(pairs, batch_size=32, show_progress_bar=False)
-        scores = 1.0 / (1.0 + np.exp(-logits))
+        # Clip to prevent exp overflow for extreme logits (rare in practice)
+        scores = 1.0 / (1.0 + np.exp(-np.clip(logits, -500, 500)))
         return scores.tolist()

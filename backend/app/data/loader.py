@@ -40,7 +40,10 @@ class DatasetResolver:
             if col not in df.columns:
                 df[col] = ""
         logger.info(f"Loaded {len(df)} resumes from Hugging Face datasets")
-        return df[self.REQUIRED_COLUMNS]
+        # Return required columns + any pre-existing cleaned_text
+        cols = self.REQUIRED_COLUMNS + ["cleaned_text"]
+        available = [c for c in cols if c in df.columns]
+        return df[available]
 
     def _load_sample(self) -> pd.DataFrame:
         if not SAMPLE_DATA_PATH.exists():

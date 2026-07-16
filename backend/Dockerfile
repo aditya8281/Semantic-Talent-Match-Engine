@@ -31,6 +31,7 @@ COPY --from=builder /root/.cache/ /root/.cache/
 COPY --from=builder /usr/local/bin/ /usr/local/bin/
 COPY --from=builder /app/backend/app/ app/
 COPY --from=builder /app/backend/data/ data/
+COPY --from=builder /app/data/processed/ data/processed/
 COPY --from=builder /app/scripts/ scripts/
 COPY --from=builder /app/tests/ tests/
 
