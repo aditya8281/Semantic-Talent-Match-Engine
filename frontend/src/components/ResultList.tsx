@@ -1,0 +1,28 @@
+import type { CandidateResult } from "@/api/client";
+import ResultCard from "./ResultCard";
+
+interface ResultListProps {
+  results: CandidateResult[];
+  jobDescription: string;
+  latencyMs: number;
+}
+
+export default function ResultList({ results, jobDescription, latencyMs }: ResultListProps) {
+  if (results.length === 0) return null;
+
+  return (
+    <div className="mt-6">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-lg font-semibold text-gray-800">
+          Results ({results.length})
+        </h2>
+        <span className="text-xs text-gray-400">{latencyMs.toFixed(0)} ms</span>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {results.map((r) => (
+          <ResultCard key={r.resume_id} result={r} jobDescription={jobDescription} />
+        ))}
+      </div>
+    </div>
+  );
+}
