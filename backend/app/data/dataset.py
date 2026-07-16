@@ -148,7 +148,7 @@ DEFAULT_CATEGORIES = sorted(JD_TEMPLATES.keys())
 
 def generate_job_descriptions(categories: list[str] | None = None) -> list[dict]:
     """Generate synthetic job descriptions from category templates."""
-    categories = categories or DEFAULT_CATEGORIES
+    categories = DEFAULT_CATEGORIES if categories is None else categories
     result = []
     for i, cat in enumerate(categories):
         template = JD_TEMPLATES.get(cat)

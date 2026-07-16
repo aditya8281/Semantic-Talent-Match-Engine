@@ -2,6 +2,10 @@ import pytest
 import pandas as pd
 import numpy as np
 
+# Override database path to use :memory: for all tests
+from app.config import settings
+settings.database_path = ":memory:"
+
 SAMPLE_DF = pd.DataFrame({
     "ID": ["test_001", "test_002"],
     "Category": ["DATA SCIENCE", "WEB DEVELOPER"],
