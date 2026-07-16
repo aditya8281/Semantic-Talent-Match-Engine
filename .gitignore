@@ -10,9 +10,16 @@ backend/data/raw/
 backend/data/processed/
 backend/models_cache/
 
+# Database
+*.sqlite
+*.sqlite3
+
 # Node
 frontend/node_modules/
 frontend/.next/
+
+# Frontend env (Next.js reads .env.local, .env.production, etc.)
+frontend/.env*
 
 # IDE
 .vscode/
@@ -20,6 +27,7 @@ frontend/.next/
 
 # Environment
 .env
+.env.local
 
 # OS
 .DS_Store

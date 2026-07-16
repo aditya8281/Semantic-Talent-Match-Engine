@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { explainMatch, ExplainResponse } from "@/api/client";
 
 interface ExplanationProps {
@@ -14,8 +14,12 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState(false);
+  const fetchingRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   const handleToggle = async () => {
+    if (loading || fetchingRef.current) return;
+
     if (expanded) {
       setExpanded(false);
       return;
@@ -24,16 +28,28 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
       setExpanded(true);
       return;
     }
+
+    fetchingRef.current = true;
     setLoading(true);
     setError("");
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     try {
-      const result = await explainMatch(jobDescription, resumeId, score);
+      const result = await explainMatch(jobDescription, resumeId, score, controller.signal);
+      if (controller.signal.aborted) return;
       setData(result);
       setExpanded(true);
     } catch (e: unknown) {
+      if (e instanceof DOMException && e.name === "AbortError") return;
       setError(e instanceof Error ? e.message : "Failed to load explanation");
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        fetchingRef.current = false;
+        setLoading(false);
+      }
     }
   };
 
@@ -43,6 +59,7 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
         onClick={handleToggle}
         className="text-sm text-blue-600 hover:text-blue-800 font-medium"
         disabled={loading}
+        aria-expanded={expanded}
       >
         {loading ? "Loading..." : expanded ? "Hide explanation" : "Explain match"}
       </button>
