@@ -4,7 +4,7 @@ import SuggestionList from "./SuggestionList";
 import ArchetypeBadge from "./ArchetypeBadge";
 import { ClockIcon, GraduationIcon, StarIcon, CheckIcon, ArrowRightIcon } from "./Icons";
 import type { ReactNode } from "react";
-import type { MetaJudgeInfo, CandidatePersonaInfo, JDIntentInfo } from "@/api/client";
+import type { MetaJudgeInfo, CandidatePersonaInfo, JDIntentInfo, SkillMaturityInfo, ProjectImportanceInfo, ContradictionsInfo } from "@/api/client";
 
 interface JudgeScores {
   semantic: number;
@@ -28,6 +28,9 @@ interface ReviewResultProps {
   metaJudge?: MetaJudgeInfo;
   candidatePersona?: CandidatePersonaInfo;
   jdIntent?: JDIntentInfo;
+  skillMaturity?: SkillMaturityInfo;
+  projectImportance?: ProjectImportanceInfo;
+  contradictions?: ContradictionsInfo;
 }
 
 function InfoChip({ icon, label }: { icon: ReactNode; label: string }) {
@@ -62,6 +65,9 @@ export default function ReviewResult({
   metaJudge,
   candidatePersona,
   jdIntent,
+  skillMaturity,
+  projectImportance,
+  contradictions,
 }: ReviewResultProps) {
   const judgeLabels: [keyof JudgeScores, string][] = [
     ["semantic", "Semantic"],
@@ -159,6 +165,76 @@ export default function ReviewResult({
                 </div>
               )}
             </div>
+          )}
+
+          {/* Contradictions */}
+          {contradictions && contradictions.total > 0 && (
+            <div className="bg-amber-50 rounded-lg p-3 border border-amber-200">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="text-amber-600 text-xs font-semibold">⚠ Contradictions</span>
+                <span className="text-[10px] text-amber-500 ml-auto">{contradictions.total} found · {contradictions.high_confidence} high confidence</span>
+              </div>
+              <ul className="space-y-1">
+                {contradictions.flags.slice(0, 4).map((f, i) => (
+                  <li key={i} className="text-[11px] text-amber-800 flex gap-1.5">
+                    <span className="opacity-60 mt-0.5">•</span>
+                    <span>{f.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Skill Maturity */}
+          {skillMaturity && Object.keys(skillMaturity).length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-gray-700 mb-2">Skill Depth</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(skillMaturity).slice(0, 10).map(([name, info]) => (
+                  <span key={name} className={`text-[10px] font-medium rounded-full px-2 py-0.5 ${
+                    info.level === "expert" ? "bg-green-100 text-green-800" :
+                    info.level === "advanced" ? "bg-blue-100 text-blue-800" :
+                    info.level === "intermediate" ? "bg-yellow-100 text-yellow-800" :
+                    "bg-gray-100 text-gray-600"
+                  }`}>
+                    {name} · {info.level} ({Math.round(info.confidence * 100)}%)
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Project Importance */}
+          {projectImportance && projectImportance.project_count > 0 && (
+            <details className="group">
+              <summary className="text-xs font-semibold text-gray-600 cursor-pointer hover:text-gray-800 select-none">
+                Projects ({projectImportance.project_count}) · avg {Math.round(projectImportance.average_score * 100)}% · top: {projectImportance.top_project}
+              </summary>
+              <div className="mt-2 space-y-2">
+                {projectImportance.projects.slice(0, 4).map((p, i) => (
+                  <div key={i} className="text-xs bg-gray-50 rounded-lg p-2.5 border border-gray-100">
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="font-medium text-gray-800">{p.heading}</span>
+                      <span className="text-gray-500">{Math.round(p.composite_score * 100)}%</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {Object.entries(p.dimensions).filter(([, v]) => v > 0.3).map(([dim, v]) => (
+                        <span key={dim} className="text-[10px] text-gray-500 bg-white rounded px-1.5 py-0.5 border border-gray-100">
+                          {dim.replace("_", " ")} {Math.round(v * 100)}%
+                        </span>
+                      ))}
+                    </div>
+                    {p.detected_tech.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {p.detected_tech.map(t => (
+                          <code key={t} className="text-[9px] bg-gray-200 text-gray-600 rounded px-1">{t}</code>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </details>
           )}
 
           <SkillMatchPanel

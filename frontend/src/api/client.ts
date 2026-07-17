@@ -59,6 +59,57 @@ export interface JDIntentInfo {
   confidence: number;
 }
 
+export interface SkillMaturityRecord {
+  level: string;
+  frequency: number;
+  evidence: string[];
+  section_types: string[];
+  confidence: number;
+}
+
+export interface ProjectDimensionScores {
+  difficulty: number;
+  scale: number;
+  originality: number;
+  business_value: number;
+  ai_usage: number;
+  production_quality: number;
+  impact: number;
+}
+
+export interface ProjectScore {
+  heading: string;
+  composite_score: number;
+  dimensions: ProjectDimensionScores;
+  detected_tech: string[];
+  impact_evidence: string[];
+}
+
+export interface ProjectImportanceInfo {
+  project_count: number;
+  top_project: string | null;
+  average_score: number;
+  max_score: number;
+  projects: ProjectScore[];
+  top_techs: string[];
+}
+
+export interface ContradictionFlag {
+  type: string;
+  detail: string;
+  confidence: number;
+  skill: string;
+}
+
+export interface ContradictionsInfo {
+  total: number;
+  high_confidence: number;
+  flags: ContradictionFlag[];
+  breakdown: Record<string, number>;
+}
+
+export type SkillMaturityInfo = Record<string, SkillMaturityRecord>;
+
 export interface AnalyzeResponse {
   score: number;
   matched_skills: string[];
@@ -70,6 +121,9 @@ export interface AnalyzeResponse {
   meta_judge?: MetaJudgeInfo;
   candidate_persona?: CandidatePersonaInfo;
   jd_intent?: JDIntentInfo;
+  skill_maturity?: SkillMaturityInfo;
+  project_importance?: ProjectImportanceInfo;
+  contradictions?: ContradictionsInfo;
   judge_scores: {
     semantic: number;
     skills: number;
@@ -255,6 +309,9 @@ export interface BatchResultItem {
   meta_judge?: MetaJudgeInfo;
   candidate_persona?: CandidatePersonaInfo;
   jd_intent?: JDIntentInfo;
+  skill_maturity?: SkillMaturityInfo;
+  project_importance?: ProjectImportanceInfo;
+  contradictions?: ContradictionsInfo;
   judge_scores?: {
     semantic: number;
     skills: number;

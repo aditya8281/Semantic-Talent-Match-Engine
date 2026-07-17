@@ -15,6 +15,9 @@ from app.judges import (
 from app.enrichment.enricher import ResumeEnricher
 from app.analysis.intent import IntentClassifier
 from app.analysis.tech_normalizer import normalize_skill_set
+from app.analysis.skill_analyzer import analyze_skill_maturity
+from app.analysis.project_scorer import score_full
+from app.analysis.contradiction import get_contradiction_summary
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -90,6 +93,24 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
             "career_focus": p.career_focus,
             "confidence": p.confidence,
         }
+
+    # ── Phase 2: Depth Analysis (requires profile) ───────────────
+    skill_maturity = None
+    project_importance = None
+    contradictions = None
+    if resume_profile:
+        try:
+            skill_maturity = analyze_skill_maturity(resume_profile)
+        except Exception as exc:
+            logger.warning("Skill maturity analysis failed: %s", exc)
+        try:
+            project_importance = score_full(resume_profile)
+        except Exception as exc:
+            logger.warning("Project scoring failed: %s", exc)
+        try:
+            contradictions = get_contradiction_summary(resume_profile)
+        except Exception as exc:
+            logger.warning("Contradiction detection failed: %s", exc)
 
     # ── Run all 5 judges (pass profile when available) ────────────
     sem = semantic_judge(job_description, resume_text, _encoder, _cross_encoder)
@@ -203,6 +224,9 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         },
         "candidate_persona": candidate_persona,
         "jd_intent": jd_intent.to_dict(),
+        "skill_maturity": skill_maturity,
+        "project_importance": project_importance,
+        "contradictions": contradictions,
         "suggestions": _generate_suggestions(display_score, enriched, resume_enrichment),
         "explanation": " ".join(evidence_lines),
         "experience_years": exp_years,

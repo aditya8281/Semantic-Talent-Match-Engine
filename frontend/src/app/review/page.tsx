@@ -201,6 +201,9 @@ export default function ReviewPage() {
           metaJudge={singleResult.meta_judge}
           candidatePersona={singleResult.candidate_persona}
           jdIntent={singleResult.jd_intent}
+          skillMaturity={singleResult.skill_maturity}
+          projectImportance={singleResult.project_importance}
+          contradictions={singleResult.contradictions}
         />
       )}
 
@@ -226,6 +229,9 @@ export default function ReviewPage() {
                   metaJudge={r.meta_judge}
                   candidatePersona={r.candidate_persona}
                   jdIntent={r.jd_intent}
+                  skillMaturity={r.skill_maturity}
+                  projectImportance={r.project_importance}
+                  contradictions={r.contradictions}
                 />
               );
             })()
