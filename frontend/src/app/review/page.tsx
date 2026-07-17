@@ -206,6 +206,8 @@ export default function ReviewPage() {
           contradictions={singleResult.contradictions}
           completeness={singleResult.completeness}
           scoreBreakdown={singleResult.score_breakdown}
+          confidence={singleResult.confidence}
+          adaptiveScoring={singleResult.adaptive_scoring}
         />
       )}
 
@@ -236,6 +238,8 @@ export default function ReviewPage() {
                   contradictions={r.contradictions}
                   completeness={r.completeness}
                   scoreBreakdown={r.score_breakdown}
+                  confidence={r.confidence}
+                  adaptiveScoring={r.adaptive_scoring}
                 />
               );
             })()

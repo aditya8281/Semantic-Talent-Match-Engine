@@ -4,7 +4,11 @@ import SuggestionList from "./SuggestionList";
 import ArchetypeBadge from "./ArchetypeBadge";
 import { ClockIcon, GraduationIcon, StarIcon, CheckIcon, ArrowRightIcon } from "./Icons";
 import { useState, type ReactNode } from "react";
-import type { MetaJudgeInfo, CandidatePersonaInfo, JDIntentInfo, SkillMaturityInfo, ProjectImportanceInfo, ContradictionsInfo, CompletenessInfo, ScoreBreakdown } from "@/api/client";
+import type {
+  MetaJudgeInfo, CandidatePersonaInfo, JDIntentInfo,
+  SkillMaturityInfo, ProjectImportanceInfo, ContradictionsInfo,
+  CompletenessInfo, ScoreBreakdown, ConfidenceMetadata, AdaptiveScoringInfo,
+} from "@/api/client";
 
 interface JudgeScores {
   semantic: number;
@@ -33,6 +37,8 @@ interface ReviewResultProps {
   contradictions?: ContradictionsInfo;
   completeness?: CompletenessInfo;
   scoreBreakdown?: ScoreBreakdown;
+  confidence?: ConfidenceMetadata;
+  adaptiveScoring?: AdaptiveScoringInfo;
 }
 
 function InfoChip({ icon, label }: { icon: ReactNode; label: string }) {
@@ -72,6 +78,8 @@ export default function ReviewResult({
   contradictions,
   completeness,
   scoreBreakdown,
+  confidence,
+  adaptiveScoring,
 }: ReviewResultProps) {
   const [view, setView] = useState<"recruiter" | "candidate">("recruiter");
   const judgeLabels: [keyof JudgeScores, string][] = [
@@ -196,6 +204,51 @@ export default function ReviewResult({
                     </div>
                   )}
                 </div>
+              )}
+
+              {/* Confidence metadata */}
+              {confidence && (
+                <div>
+                  <h4 className="text-xs font-semibold text-gray-700 mb-2">Confidence</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {confidence.persona !== null && (
+                      <span className="text-[10px] bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">
+                        Persona: {Math.round(confidence.persona * 100)}%
+                      </span>
+                    )}
+                    {confidence.jd_intent !== null && (
+                      <span className="text-[10px] bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">
+                        Intent: {Math.round(confidence.jd_intent * 100)}%
+                      </span>
+                    )}
+                    {confidence.meta_judge !== null && (
+                      <span className="text-[10px] bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">
+                        Meta: {Math.round(confidence.meta_judge * 100)}%
+                      </span>
+                    )}
+                    {confidence.completeness !== null && (
+                      <span className="text-[10px] bg-gray-100 text-gray-600 rounded-full px-2 py-0.5">
+                        Completeness: {Math.round(confidence.completeness * 100)}%
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Adaptive weights */}
+              {adaptiveScoring && (
+                <details className="group">
+                  <summary className="text-xs font-semibold text-gray-500 cursor-pointer hover:text-gray-700 select-none">
+                    Scoring weights · {adaptiveScoring.role_type ?? "default"} · {adaptiveScoring.intent ?? "general"}
+                  </summary>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {Object.entries(adaptiveScoring.weights).map(([key, w]) => (
+                      <span key={key} className="text-[10px] bg-gray-50 text-gray-500 rounded px-1.5 py-0.5 border border-gray-100">
+                        {key}: {Math.round(w * 100)}%
+                      </span>
+                    ))}
+                  </div>
+                </details>
               )}
 
               {/* Contradictions */}

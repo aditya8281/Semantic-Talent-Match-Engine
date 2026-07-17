@@ -20,6 +20,8 @@ from app.analysis.project_scorer import score_full
 from app.analysis.contradiction import get_contradiction_summary
 from app.analysis.completeness import score_completeness
 from app.explanation.breakdown import breakdown_judge_scores
+from app.scoring.adaptive import compute_adaptive_score
+from app.scoring.evidence_graph import build_evidence_graph
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -139,7 +141,9 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
     # Use meta score as primary, blend for stability
     display_score = meta_score
 
-    # ── Phase 3: Score breakdown (WHY score changed) ──────────────
+    # ── Phase 4: Adaptive scoring ─────────────────────────────────
+    jd_role = jd_intent.role_type if jd_intent else None
+    jd_primary = jd_intent.primary_intent if jd_intent else None
     judge_scores_dict = {
         "semantic": sem["score"],
         "skills": skl["score"],
@@ -147,6 +151,31 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         "education": edu["score"],
         "projects": proj["score"],
     }
+    try:
+        adaptive = compute_adaptive_score(
+            judge_scores=judge_scores_dict,
+            role_type=jd_role,
+            primary_intent=jd_primary,
+        )
+    except Exception as exc:
+        logger.warning("Adaptive scoring failed: %s", exc)
+        adaptive = None
+
+    # Evidence graph
+    try:
+        evidence_graph = build_evidence_graph(
+            resume_text=resume_text,
+            resume_profile=resume_profile,
+            skill_maturity=skill_maturity,
+            project_importance=project_importance,
+            contradictions=contradictions,
+            candidate_persona=candidate_persona,
+            jd_intent=jd_intent.to_dict() if jd_intent else None,
+        )
+    except Exception as exc:
+        logger.warning("Evidence graph build failed: %s", exc)
+        evidence_graph = None
+
     try:
         score_breakdown = breakdown_judge_scores(
             judge_scores=judge_scores_dict,
@@ -254,11 +283,20 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         "contradictions": contradictions,
         "completeness": completeness,
         "score_breakdown": score_breakdown,
+        "adaptive_scoring": adaptive,
+        "evidence_graph": evidence_graph,
         "suggestions": _generate_suggestions(display_score, enriched, resume_enrichment),
         "explanation": " ".join(evidence_lines),
         "experience_years": exp_years,
         "education_level": edu_level,
         "has_degree": has_degree,
+        "confidence": {
+            "persona": candidate_persona["confidence"] if candidate_persona else None,
+            "jd_intent": jd_intent.confidence if jd_intent else None,
+            "meta_judge": meta.get("confidence"),
+            "completeness": completeness["score"] if completeness else None,
+            "adaptive_composite": adaptive["composite"] if adaptive else None,
+        },
     }
 
 

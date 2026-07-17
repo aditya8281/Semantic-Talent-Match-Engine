@@ -144,6 +144,40 @@ export interface ScoreBreakdown {
   explanation_parts: string[];
 }
 
+export interface AdaptiveScoringInfo {
+  composite: number;
+  weights: Record<string, number>;
+  role_type: string | null;
+  intent: string | null;
+  contributions: Record<string, number>;
+}
+
+export interface EvidenceNode {
+  id: string;
+  type: string;
+  label: string;
+  source: string;
+  confidence: number;
+  evidence_text: string | null;
+  children: EvidenceNode[];
+  metadata: Record<string, unknown>;
+}
+
+export interface EvidenceGraphInfo {
+  nodes: EvidenceNode[];
+  entity_count: number;
+  inference_count: number;
+  root_nodes: string[];
+}
+
+export interface ConfidenceMetadata {
+  persona: number | null;
+  jd_intent: number | null;
+  meta_judge: number | null;
+  completeness: number | null;
+  adaptive_composite: number | null;
+}
+
 export interface AnalyzeResponse {
   score: number;
   matched_skills: string[];
@@ -160,6 +194,9 @@ export interface AnalyzeResponse {
   contradictions?: ContradictionsInfo;
   completeness?: CompletenessInfo;
   score_breakdown?: ScoreBreakdown;
+  adaptive_scoring?: AdaptiveScoringInfo;
+  evidence_graph?: EvidenceGraphInfo;
+  confidence?: ConfidenceMetadata;
   judge_scores: {
     semantic: number;
     skills: number;
@@ -350,6 +387,9 @@ export interface BatchResultItem {
   contradictions?: ContradictionsInfo;
   completeness?: CompletenessInfo;
   score_breakdown?: ScoreBreakdown;
+  adaptive_scoring?: AdaptiveScoringInfo;
+  evidence_graph?: EvidenceGraphInfo;
+  confidence?: ConfidenceMetadata;
   judge_scores?: {
     semantic: number;
     skills: number;
