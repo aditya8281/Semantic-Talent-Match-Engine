@@ -29,7 +29,16 @@ async def search(request: SearchRequest):
         return SearchResponse(
             query_id=str(uuid.uuid4()),
             results=[
-                CandidateResult(**{k: v for k, v in r.items() if k != "cleaned_text"})
+                CandidateResult(
+                    resume_id=r.get("resume_id", ""),
+                    category=r.get("category", ""),
+                    score=r.get("score", 0.0),
+                    rank=r.get("rank", 0),
+                    skills=r.get("skills", ""),
+                    education=r.get("education", ""),
+                    experience=r.get("experience", ""),
+                    experience_years=r.get("_experience_years"),
+                )
                 for r in ranked
             ],
             latency_ms=round(latency, 2),

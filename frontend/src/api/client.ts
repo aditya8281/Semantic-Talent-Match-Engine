@@ -9,12 +9,25 @@ export interface CandidateResult {
   skills: string;
   education: string;
   experience: string;
+  experience_years: number | null;
 }
 
 export interface SearchResponse {
   query_id: string;
   results: CandidateResult[];
   latency_ms: number;
+}
+
+export interface AnalyzeResponse {
+  score: number;
+  matched_skills: string[];
+  related_skills: string[] | null;
+  gaps: string[];
+  suggestions: string[];
+  explanation: string;
+  experience_years: number | null;
+  education_level: string | null;
+  has_degree: boolean | null;
 }
 
 export interface ExplainResponse {
@@ -37,10 +50,14 @@ async function fetchWithTimeout(
   init?: RequestInit,
   timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timeoutController = new AbortController();
+  const timer = setTimeout(() => timeoutController.abort(), timeoutMs);
   try {
-    const res = await fetch(input, { ...init, signal: controller.signal });
+    // Combine caller's signal + timeout signal so both can abort
+    const signals: AbortSignal[] = [timeoutController.signal];
+    if (init?.signal) signals.push(init.signal);
+    const combined = signals.length > 1 ? AbortSignal.any(signals) : signals[0];
+    const res = await fetch(input, { ...init, signal: combined });
     return res;
   } finally {
     clearTimeout(timer);
@@ -104,4 +121,77 @@ export async function explainMatch(
     throw new ApiError(err.detail || "Explanation failed", res.status);
   }
   return (await parseJsonSafe(res)) as ExplainResponse;
+}
+
+export async function analyzeResume(
+  resumeFile: File,
+  jobDescription: string,
+  signal?: AbortSignal,
+): Promise<AnalyzeResponse> {
+  const formData = new FormData();
+  formData.append("resume", resumeFile);
+  formData.append("job_description", jobDescription);
+
+  const res = await fetchWithTimeout(
+    `${API_BASE}/analyze`,
+    {
+      method: "POST",
+      body: formData,
+      signal,
+    },
+    60_000,
+  );
+  if (!res.ok) {
+    const err = (await parseJsonSafe(res)) as { detail?: string };
+    throw new ApiError(err.detail || "Analysis failed", res.status);
+  }
+  return (await parseJsonSafe(res)) as AnalyzeResponse;
+}
+
+export interface BatchResultItem {
+  filename: string;
+  rank: number;
+  score: number;
+  matched_skills: string[];
+  related_skills: string[] | null;
+  gaps: string[];
+  suggestions: string[];
+  explanation: string;
+  experience_years: number | null;
+  education_level: string | null;
+  has_degree: boolean | null;
+}
+
+export interface BatchResponse {
+  results: BatchResultItem[];
+  errors: { filename: string; error: string }[];
+  total: number;
+  failed: number;
+}
+
+export async function analyzeBatch(
+  resumeFiles: File[],
+  jobDescription: string,
+  signal?: AbortSignal,
+): Promise<BatchResponse> {
+  const formData = new FormData();
+  for (const f of resumeFiles) {
+    formData.append("resumes", f);
+  }
+  formData.append("job_description", jobDescription);
+
+  const res = await fetchWithTimeout(
+    `${API_BASE}/analyze/batch`,
+    {
+      method: "POST",
+      body: formData,
+      signal,
+    },
+    120_000,
+  );
+  if (!res.ok) {
+    const err = (await parseJsonSafe(res)) as { detail?: string };
+    throw new ApiError(err.detail || "Batch analysis failed", res.status);
+  }
+  return (await parseJsonSafe(res)) as BatchResponse;
 }

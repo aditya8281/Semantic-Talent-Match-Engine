@@ -39,7 +39,16 @@ async def rank(request: RankRequest):
     ranked = _ranker.rerank(request.job_description, candidates, top_k=request.top_k)
     return RankResponse(
         results=[
-            CandidateResult(**{k: v for k, v in r.items() if k != "cleaned_text"})
+            CandidateResult(
+                resume_id=r.get("resume_id", ""),
+                category=r.get("category", ""),
+                score=r.get("score", 0.0),
+                rank=r.get("rank", 0),
+                skills=r.get("skills", ""),
+                education=r.get("education", ""),
+                experience=r.get("experience", ""),
+                experience_years=r.get("_experience_years"),
+            )
             for r in ranked
         ]
     )

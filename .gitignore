@@ -32,3 +32,16 @@ frontend/.env*
 # OS
 .DS_Store
 Thumbs.db
+
+# TypeScript build artifacts
+frontend/tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# Design system (generated)
+.impeccable/
+
+# Project docs
+/docs/superpowers/
+
+# Ruff cache
+.ruff_cache/

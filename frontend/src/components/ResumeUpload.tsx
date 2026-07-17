@@ -1,0 +1,165 @@
+"use client";
+
+import { useState, useRef, type DragEvent, type ChangeEvent } from "react";
+
+interface ResumeUploadProps {
+  onFiles: (files: File[]) => void;
+  files: File[];
+  disabled: boolean;
+}
+
+export default function ResumeUpload({ onFiles, files, disabled }: ResumeUploadProps) {
+  const [dragging, setDragging] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleDrag = (e: DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDragEnter = (e: DragEvent) => {
+    e.preventDefault();
+    if (!disabled) setDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+  };
+
+  const handleDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    if (disabled) return;
+    const incoming = Array.from(e.dataTransfer.files).filter(
+      (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"),
+    );
+    if (incoming.length > 0) onFiles(incoming);
+  };
+
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const incoming = Array.from(e.target.files || []).filter(
+      (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"),
+    );
+    if (incoming.length > 0) onFiles(incoming);
+  };
+
+  const handleClick = () => inputRef.current?.click();
+
+  const totalSize = files.reduce((acc, f) => acc + f.size, 0);
+  const formatSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const removeFile = (idx: number) => {
+    const next = files.filter((_, i) => i !== idx);
+    onFiles(next);
+  };
+
+  const clearAll = () => onFiles([]);
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">
+        Resumes (PDF)
+      </label>
+      <div
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleClick(); }}
+        onClick={handleClick}
+        onDragOver={handleDrag}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        aria-label="Upload PDF resumes"
+        className={`
+          relative min-h-[100px] flex flex-col items-center justify-center rounded-lg border-2 border-dashed
+          transition-colors cursor-pointer p-4
+          ${disabled ? "bg-gray-50 border-gray-200 cursor-not-allowed" : ""}
+          ${dragging ? "border-blue-500 bg-blue-50" : ""}
+          ${!dragging && !disabled && files.length === 0 ? "border-gray-300 hover:border-gray-400 bg-white" : ""}
+          ${files.length > 0 && !dragging ? "border-green-300 bg-green-50/30" : ""}
+        `}
+      >
+        {files.length > 0 ? (
+          <div className="w-full text-center">
+            <p className="text-sm font-medium text-gray-800">
+              {files.length} file{files.length !== 1 ? "s" : ""} selected
+            </p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {formatSize(totalSize)} total
+            </p>
+            <ul className="mt-2 space-y-0.5 max-h-24 overflow-y-auto">
+              {files.map((f, i) => (
+                <li key={i} className="flex items-center justify-between gap-2 text-xs text-gray-600 px-2">
+                  <span className="truncate text-left">{f.name}</span>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); removeFile(i); }}
+                    className="text-red-500 hover:text-red-700 flex-shrink-0 font-medium"
+                    aria-label={`Remove ${f.name}`}
+                  >
+                    &times;
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2 flex gap-2 justify-center">
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); handleClick(); }}
+                className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+              >
+                Add more
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); clearAll(); }}
+                className="text-xs text-red-600 hover:text-red-800 font-medium"
+              >
+                Clear all
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <svg
+              className="w-8 h-8 text-gray-400 mb-1"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+              />
+            </svg>
+            <p className="text-sm text-gray-500">
+              <span className="text-blue-600 font-medium">Click to browse</span>{" "}
+              or drag PDFs here
+            </p>
+            <p className="text-xs text-gray-400 mt-0.5">
+              Select multiple files or drop a folder &mdash; PDF only, max 10 MB each
+            </p>
+          </>
+        )}
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept=".pdf"
+        onChange={handleChange}
+        className="hidden"
+        disabled={disabled}
+        aria-hidden="true"
+      />
+    </div>
+  );
+}

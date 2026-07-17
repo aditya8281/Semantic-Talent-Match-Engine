@@ -22,7 +22,11 @@ export default function ResultCard({ result, jobDescription }: ResultCardProps) 
       <div className="mt-2 text-xs text-gray-600">
         <p><span className="font-medium">Skills:</span> {(result.skills ?? "").slice(0, 120)}{(result.skills ?? "").length > 120 ? "..." : ""}</p>
         <p className="mt-1"><span className="font-medium">Education:</span> {result.education ?? ""}</p>
-        <p className="mt-1"><span className="font-medium">Experience:</span> {(result.experience ?? "").slice(0, 150)}{(result.experience ?? "").length > 150 ? "..." : ""}</p>
+        <p className="mt-1">
+          <span className="font-medium">Experience:</span>{" "}
+          {result.experience_years ? `${result.experience_years}y — ` : ""}
+          {(result.experience ?? "").slice(0, 150)}{(result.experience ?? "").length > 150 ? "..." : ""}
+        </p>
       </div>
       <Explanation
         jobDescription={jobDescription}

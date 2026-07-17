@@ -1,4 +1,3 @@
-import sqlite3
 import logging
 
 from app.embedding.encoder import TextEncoder
@@ -30,7 +29,7 @@ class ResumeRetriever:
         placeholders = ",".join("?" for _ in ids)
         rows = db.execute(
             f"SELECT id, category, skills, education, experience, certifications, projects, cleaned_text FROM resumes WHERE id IN ({placeholders})",
-            ids,
+            ids,  # parameterized — ? placeholders match this list
         ).fetchall()
         row_map = {row["id"]: row for row in rows}
         enriched = []

@@ -1,1 +1,1 @@
-# Empty — marks package
+"""Semantic Talent Match Engine — backend package."""

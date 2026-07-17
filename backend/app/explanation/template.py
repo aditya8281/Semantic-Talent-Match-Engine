@@ -1,3 +1,7 @@
+import logging
+
+logger = logging.getLogger(__name__)
+
 # Skill keyword groups per category (simplified taxonomy)
 CATEGORY_KEYWORDS: dict[str, list[str]] = {
     "DATA SCIENCE": ["python", "machine learning", "statistics", "pandas", "scikit-learn", "sql", "deep learning", "tensorflow", "data visualization", "nlp"],
@@ -18,8 +22,6 @@ def _get_keywords(category: str) -> list[str]:
     exact = CATEGORY_KEYWORDS.get(upper_cat)
     if exact is not None:
         return exact
-    # Log warning for unrecognized categories
-    logger = __import__("logging").getLogger(__name__)
     logger.warning("No keyword mapping for category '%s', falling back to SOFTWARE ENGINEER", category)
     return CATEGORY_KEYWORDS.get("SOFTWARE ENGINEER", [])
 
@@ -35,9 +37,6 @@ class TemplateExplainer:
 
         # Check what's missing
         missing = [kw for kw in keywords if kw not in cleaned]
-
-        # Determine strength level
-        ratio = len(found) / max(len(keywords), 1)
 
         if score >= 0.8:
             explanation = (

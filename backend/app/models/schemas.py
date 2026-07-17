@@ -14,6 +14,7 @@ class CandidateResult(BaseModel):
     skills: str = ""
     education: str = ""
     experience: str = ""
+    experience_years: float | None = None
 
 
 class SearchResponse(BaseModel):

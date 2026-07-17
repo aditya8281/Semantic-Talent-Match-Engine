@@ -15,7 +15,7 @@ from app.retrieval.retriever import ResumeRetriever
 from app.reranking.cross_encoder import CrossEncoderScorer
 from app.reranking.ranker import ResumeRanker
 from app.explanation.local_llm import LocalLLMExplainer
-from app.api import health, search, rank, explain
+from app.api import health, search, rank, explain, analyze as analyze_api
 
 logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO))
 logger = logging.getLogger(__name__)
@@ -61,6 +61,7 @@ async def lifespan(app: FastAPI):
     health.init_health(index, llm)
     search.init_search(retriever, ranker)
     rank.init_rank(ranker)
+    analyze_api.init_analyze(encoder, scorer)
     explain.init_explain(llm)
 
     logger.info(f"Ready. Index size: {index.size()} resumes")
@@ -130,4 +131,5 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(search.router)
 app.include_router(rank.router)
+app.include_router(analyze_api.router)
 app.include_router(explain.router)
