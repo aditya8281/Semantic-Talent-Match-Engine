@@ -4,7 +4,7 @@ import { useState, useCallback, useRef } from "react";
 import SearchBar from "@/components/SearchBar";
 import ResultList from "@/components/ResultList";
 import ErrorMessage from "@/components/ErrorMessage";
-import { searchResumes, type CandidateResult, ApiError } from "@/api/client";
+import { searchResumes, rankResumes, type CandidateResult, ApiError } from "@/api/client";
 
 function EmptyState() {
   return (
@@ -65,6 +65,7 @@ export default function Home() {
   const [lastQuery, setLastQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(10);
   const [hasSearched, setHasSearched] = useState(false);
+  const [reRanking, setReRanking] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const handleSearch = useCallback(async (query: string) => {
@@ -108,6 +109,22 @@ export default function Home() {
     setResults(allFetched.slice(0, next));
     setVisibleCount(next);
   }, [visibleCount, allFetched]);
+
+  const handleReRank = useCallback(async () => {
+    if (allFetched.length === 0) return;
+    setReRanking(true);
+    try {
+      const ids = allFetched.map((r) => r.resume_id);
+      const res = await rankResumes(lastQuery, ids, allFetched.length);
+      if (!res.results) return;
+      setAllFetched(res.results);
+      setResults(res.results.slice(0, visibleCount));
+    } catch {
+      // silently fail — results stay as-is
+    } finally {
+      setReRanking(false);
+    }
+  }, [allFetched, lastQuery, visibleCount]);
 
   const handleRetry = useCallback(() => {
     if (lastQuery) handleSearch(lastQuery);
@@ -173,16 +190,23 @@ export default function Home() {
       {results.length > 0 && !loading && (
         <div className="mt-6">
           <ResultList results={results} jobDescription={lastQuery} latencyMs={latencyMs} />
-          {hasMore && (
-            <div className="mt-4 flex justify-center">
+          <div className="mt-4 flex items-center justify-center gap-3">
+            {hasMore && (
               <button
                 onClick={handleShowMore}
                 className="px-6 py-2.5 text-sm font-medium text-blue-700 bg-white border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
               >
                 Show more results ({totalAvailable - visibleCount} remaining)
               </button>
-            </div>
-          )}
+            )}
+            <button
+              onClick={handleReRank}
+              disabled={reRanking}
+              className="px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+            >
+              {reRanking ? "Re-ranking…" : "↻ Re-rank with transformer"}
+            </button>
+          </div>
           <p className="mt-2 text-center text-xs text-gray-400">
             Showing {results.length} of {totalAvailable} candidates
           </p>
