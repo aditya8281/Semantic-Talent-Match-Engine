@@ -5,14 +5,13 @@ import SearchBar from "@/components/SearchBar";
 import ResultList from "@/components/ResultList";
 import ErrorMessage from "@/components/ErrorMessage";
 import { searchResumes, rankResumes, type CandidateResult, ApiError } from "@/api/client";
+import { RefreshIcon, SearchIcon } from "@/components/Icons";
 
 function EmptyState() {
   return (
     <div className="mt-10 text-center py-12 px-4">
       <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 mb-4">
-        <svg className="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
+        <SearchIcon className="w-8 h-8 text-blue-400" />
       </div>
       <h3 className="text-lg font-semibold text-gray-700 mb-2">Find the best talent</h3>
       <p className="text-sm text-gray-500 max-w-md mx-auto">
@@ -137,7 +136,7 @@ export default function Home() {
     <main className="max-w-4xl mx-auto px-4 py-8">
       {/* Header */}
       <header className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Semantic Talent Match</h1>
+        <h1 className="text-2xl font-bold text-gray-900 text-balance">Semantic Talent Match</h1>
         <p className="text-sm text-gray-500 mt-1">
           AI-powered resume matching &mdash; paste a job description to find the best candidates
         </p>
@@ -169,9 +168,7 @@ export default function Home() {
       {!loading && hasSearched && !error && results.length === 0 && (
         <div className="mt-10 text-center py-12 px-4">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
-            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
+            <SearchIcon className="w-8 h-8 text-gray-400" />
           </div>
           <h3 className="text-lg font-semibold text-gray-700 mb-2">No matching candidates found</h3>
           <p className="text-sm text-gray-500 max-w-md mx-auto mb-4">
@@ -204,7 +201,7 @@ export default function Home() {
               disabled={reRanking}
               className="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
             >
-              {reRanking ? "Re-ranking…" : "↻ Re-rank"}
+              {reRanking ? "Re-ranking…" : <span className="inline-flex items-center gap-1.5"><RefreshIcon /> Re-rank</span>}
             </button>
           </div>
           <p className="mt-2 text-center text-xs text-gray-400">

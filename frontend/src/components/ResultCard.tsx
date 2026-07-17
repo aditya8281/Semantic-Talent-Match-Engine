@@ -5,6 +5,7 @@ import Explanation from "./Explanation";
 interface ResultCardProps {
   result: CandidateResult;
   jobDescription: string;
+  index?: number;
 }
 
 function SkillBadge({ name }: { name: string }) {
@@ -15,7 +16,7 @@ function SkillBadge({ name }: { name: string }) {
   );
 }
 
-export default function ResultCard({ result, jobDescription }: ResultCardProps) {
+export default function ResultCard({ result, jobDescription, index = 0 }: ResultCardProps) {
   const skills = result.skills ?? "";
   const experience = result.experience ?? "";
   const education = result.education ?? "";
@@ -28,7 +29,7 @@ export default function ResultCard({ result, jobDescription }: ResultCardProps) 
   const hasMoreSkills = skills.split(",").filter((s) => s.trim()).length > 8;
 
   return (
-    <div className="p-5 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200">
+    <div className="p-5 bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 animate-fadeIn" style={{ animationDelay: `${index * 60}ms` }}>
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">

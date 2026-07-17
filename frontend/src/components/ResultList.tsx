@@ -19,8 +19,8 @@ export default function ResultList({ results, jobDescription, latencyMs }: Resul
         <span className="text-xs text-gray-400">{latencyMs.toFixed(0)} ms</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {results.map((r) => (
-          <ResultCard key={r.resume_id} result={r} jobDescription={jobDescription} />
+        {results.map((r, i) => (
+          <ResultCard key={r.resume_id} result={r} jobDescription={jobDescription} index={i} />
         ))}
       </div>
     </div>

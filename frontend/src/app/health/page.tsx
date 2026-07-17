@@ -12,7 +12,7 @@ interface StatusCardProps {
 function StatusCard({ label, ok, detail }: StatusCardProps) {
   return (
     <div
-      className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${
+      className={`flex items-center gap-3 rounded-xl border p-4 transition-colors animate-fadeIn ${
         ok
           ? "bg-green-50/60 border-green-200"
           : "bg-red-50/60 border-red-200"
@@ -81,7 +81,7 @@ export default function HealthPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">System Health</h1>
+          <h1 className="text-2xl font-bold text-gray-900 text-balance">System Health</h1>
           <p className="text-sm text-gray-500 mt-1">Backend service status and model availability</p>
         </div>
         <button
@@ -119,7 +119,7 @@ export default function HealthPage() {
         <>
           {/* Overall status */}
           <div
-            className={`mb-6 p-4 rounded-xl border ${
+            className={`mb-6 p-4 rounded-xl border animate-fadeIn ${
               data.status === "ok"
                 ? "bg-green-50 border-green-200"
                 : "bg-red-50 border-red-200"

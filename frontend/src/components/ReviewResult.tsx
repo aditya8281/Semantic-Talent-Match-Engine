@@ -1,6 +1,8 @@
 import CompatibilityGauge from "./CompatibilityGauge";
 import SkillMatchPanel from "./SkillMatchPanel";
 import SuggestionList from "./SuggestionList";
+import { ClockIcon, GraduationIcon } from "./Icons";
+import type { ReactNode } from "react";
 
 interface ReviewResultProps {
   score: number;
@@ -13,10 +15,10 @@ interface ReviewResultProps {
   educationLevel: string | null;
 }
 
-function InfoChip({ icon, label }: { icon: string; label: string }) {
+function InfoChip({ icon, label }: { icon: ReactNode; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 bg-gray-100 rounded-full px-3 py-1">
-      <span className="text-gray-400 text-sm" aria-hidden="true">{icon}</span>
+      <span className="text-gray-400" aria-hidden="true">{icon}</span>
       {label}
     </span>
   );
@@ -52,10 +54,10 @@ export default function ReviewResult({
           {(experienceYears || educationLevel) && (
             <div className="flex flex-wrap gap-2">
               {experienceYears && (
-                <InfoChip icon="⏱" label={`${experienceYears} years experience`} />
+                <InfoChip icon={<ClockIcon className="w-3.5 h-3.5" />} label={`${experienceYears} years experience`} />
               )}
               {educationLevel && (
-                <InfoChip icon="🎓" label={educationLevel.charAt(0).toUpperCase() + educationLevel.slice(1)} />
+                <InfoChip icon={<GraduationIcon className="w-3.5 h-3.5" />} label={educationLevel.charAt(0).toUpperCase() + educationLevel.slice(1)} />
               )}
             </div>
           )}
