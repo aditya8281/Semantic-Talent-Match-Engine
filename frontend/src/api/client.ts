@@ -110,6 +110,40 @@ export interface ContradictionsInfo {
 
 export type SkillMaturityInfo = Record<string, SkillMaturityRecord>;
 
+export interface CompletenessDimension {
+  score: number;
+  max: number;
+  detail: string;
+}
+
+export interface CompletenessInfo {
+  score: number;
+  dimensions: Record<string, CompletenessDimension>;
+  missing_sections: string[];
+  contact_found: string[];
+  strengths: string[];
+  improvements: string[];
+}
+
+export interface JudgeBreakdownItem {
+  key: string;
+  label: string;
+  score: number;
+  weight: number;
+  level: string;
+  contribution: number;
+  reason: string;
+}
+
+export interface ScoreBreakdown {
+  composite: number;
+  judge_breakdowns: JudgeBreakdownItem[];
+  overall_assessment: string;
+  key_drivers: string[];
+  concerns: string[];
+  explanation_parts: string[];
+}
+
 export interface AnalyzeResponse {
   score: number;
   matched_skills: string[];
@@ -124,6 +158,8 @@ export interface AnalyzeResponse {
   skill_maturity?: SkillMaturityInfo;
   project_importance?: ProjectImportanceInfo;
   contradictions?: ContradictionsInfo;
+  completeness?: CompletenessInfo;
+  score_breakdown?: ScoreBreakdown;
   judge_scores: {
     semantic: number;
     skills: number;
@@ -312,6 +348,8 @@ export interface BatchResultItem {
   skill_maturity?: SkillMaturityInfo;
   project_importance?: ProjectImportanceInfo;
   contradictions?: ContradictionsInfo;
+  completeness?: CompletenessInfo;
+  score_breakdown?: ScoreBreakdown;
   judge_scores?: {
     semantic: number;
     skills: number;

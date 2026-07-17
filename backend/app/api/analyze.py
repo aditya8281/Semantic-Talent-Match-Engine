@@ -18,6 +18,8 @@ from app.analysis.tech_normalizer import normalize_skill_set
 from app.analysis.skill_analyzer import analyze_skill_maturity
 from app.analysis.project_scorer import score_full
 from app.analysis.contradiction import get_contradiction_summary
+from app.analysis.completeness import score_completeness
+from app.explanation.breakdown import breakdown_judge_scores
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -112,6 +114,13 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         except Exception as exc:
             logger.warning("Contradiction detection failed: %s", exc)
 
+    # ── Phase 3: Completeness (works on raw text + parsed) ─────────
+    try:
+        completeness = score_completeness(resume_text, quick_parsed)
+    except Exception as exc:
+        logger.warning("Completeness scoring failed: %s", exc)
+        completeness = None
+
     # ── Run all 5 judges (pass profile when available) ────────────
     sem = semantic_judge(job_description, resume_text, _encoder, _cross_encoder)
     skl = skill_judge(jd_enrichment, resume_enrichment, resume_profile=resume_profile)
@@ -129,6 +138,28 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
     meta_score = meta["score"]
     # Use meta score as primary, blend for stability
     display_score = meta_score
+
+    # ── Phase 3: Score breakdown (WHY score changed) ──────────────
+    judge_scores_dict = {
+        "semantic": sem["score"],
+        "skills": skl["score"],
+        "experience": exp["score"],
+        "education": edu["score"],
+        "projects": proj["score"],
+    }
+    try:
+        score_breakdown = breakdown_judge_scores(
+            judge_scores=judge_scores_dict,
+            meta_judge=meta,
+            candidate_persona=candidate_persona,
+            jd_intent=jd_intent.to_dict() if jd_intent else None,
+            skill_maturity=skill_maturity,
+            project_importance=project_importance,
+            contradictions=contradictions,
+        )
+    except Exception as exc:
+        logger.warning("Score breakdown failed: %s", exc)
+        score_breakdown = None
 
     # Collect evidence
     evidence = collect_evidence(enriched, resume_text)
@@ -208,13 +239,7 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         "related_skills": related_skills[:8] if related_skills else None,
         "gaps": skill_gaps[:12],
         "skill_breakdown": skill_breakdown[:8],
-        "judge_scores": {
-            "semantic": sem["score"],
-            "skills": skl["score"],
-            "experience": exp["score"],
-            "education": edu["score"],
-            "projects": proj["score"],
-        },
+        "judge_scores": judge_scores_dict,
         "meta_judge": {
             "archetype": meta["archetype"],
             "archetype_description": meta["archetype_description"],
@@ -227,6 +252,8 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         "skill_maturity": skill_maturity,
         "project_importance": project_importance,
         "contradictions": contradictions,
+        "completeness": completeness,
+        "score_breakdown": score_breakdown,
         "suggestions": _generate_suggestions(display_score, enriched, resume_enrichment),
         "explanation": " ".join(evidence_lines),
         "experience_years": exp_years,

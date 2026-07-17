@@ -204,6 +204,8 @@ export default function ReviewPage() {
           skillMaturity={singleResult.skill_maturity}
           projectImportance={singleResult.project_importance}
           contradictions={singleResult.contradictions}
+          completeness={singleResult.completeness}
+          scoreBreakdown={singleResult.score_breakdown}
         />
       )}
 
@@ -232,6 +234,8 @@ export default function ReviewPage() {
                   skillMaturity={r.skill_maturity}
                   projectImportance={r.project_importance}
                   contradictions={r.contradictions}
+                  completeness={r.completeness}
+                  scoreBreakdown={r.score_breakdown}
                 />
               );
             })()
