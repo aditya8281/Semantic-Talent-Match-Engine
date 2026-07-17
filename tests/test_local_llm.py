@@ -48,30 +48,20 @@ def test_local_llm_explain_returns_structure(mock_tokenizer_cls, mock_model_cls)
     mock_tokenizer = MagicMock()
     mock_model = MagicMock()
 
-    # Build the actual prompt the method constructs
     job_desc = "Looking for data scientist"
     skills = "python, ml"
-    prompt = (
-        f"You are a recruitment expert. Given a job description and a candidate resume "
-        f"with a match score, explain why this candidate is or isn't a good fit.\n\n"
-        f"Job Description: {job_desc}\n\n"
-        f"Resume:\n"
-        f"Skills: {skills}\n"
-        f"Education: \n"
-        f"Experience: \n"
-        f"Certifications: \n\n"
-        f"Match Score: {0.80:.2f}/1.0\n\n"
-        f"Provide:\n"
-        f"1. One-paragraph explanation\n"
-        f"2. 2-3 key strengths\n"
-        f"3. 1-2 key gaps or missing skills"
-    )
 
-    dummy_inputs = {"input_ids": MagicMock(), "attention_mask": MagicMock()}
+    # Mock tokenizer return: input_ids with known shape[1] so token-offset slicing works
+    mock_input_ids = MagicMock()
+    mock_input_ids.shape = [1, 10]  # 10 input tokens
+    dummy_inputs = {"input_ids": mock_input_ids, "attention_mask": MagicMock()}
     mock_tokenizer.return_value = dummy_inputs
-    mock_model.generate.return_value = [[101, 102, 103]]
-    # Decode returns prompt + response; method slices off the prompt
-    mock_tokenizer.decode.return_value = prompt + "\n" + (
+
+    # generate returns 15 tokens: 10 input + 5 response
+    mock_model.generate.return_value = [[0] * 15]
+
+    # decode returns just the 5 response tokens (sliced by input_len=10)
+    response_text = (
         "The candidate has strong data science skills.\n"
         "Key Strengths:\n"
         "- Python expertise\n"
@@ -79,6 +69,7 @@ def test_local_llm_explain_returns_structure(mock_tokenizer_cls, mock_model_cls)
         "Key Gaps:\n"
         "- No cloud experience"
     )
+    mock_tokenizer.decode.return_value = response_text
 
     mock_tokenizer_cls.from_pretrained.return_value = mock_tokenizer
     mock_model_cls.from_pretrained.return_value = mock_model

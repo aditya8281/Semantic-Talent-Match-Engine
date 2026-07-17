@@ -27,6 +27,19 @@ export default function ResumeUpload({ onFiles, files, disabled }: ResumeUploadP
     setDragging(false);
   };
 
+  const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
+  const [sizeWarning, setSizeWarning] = useState("");
+
+  const filterValidFiles = (incoming: File[]): File[] => {
+    const oversized = incoming.filter((f) => f.size > MAX_SIZE);
+    if (oversized.length > 0) {
+      setSizeWarning(`${oversized.length} file${oversized.length > 1 ? "s" : ""} over 10 MB limit`);
+    } else {
+      setSizeWarning("");
+    }
+    return incoming.filter((f) => f.size <= MAX_SIZE);
+  };
+
   const handleDrop = (e: DragEvent) => {
     e.preventDefault();
     setDragging(false);
@@ -34,14 +47,16 @@ export default function ResumeUpload({ onFiles, files, disabled }: ResumeUploadP
     const incoming = Array.from(e.dataTransfer.files).filter(
       (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"),
     );
-    if (incoming.length > 0) onFiles(incoming);
+    const valid = filterValidFiles(incoming);
+    if (valid.length > 0) onFiles(valid);
   };
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const incoming = Array.from(e.target.files || []).filter(
       (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"),
     );
-    if (incoming.length > 0) onFiles(incoming);
+    const valid = filterValidFiles(incoming);
+    if (valid.length > 0) onFiles(valid);
   };
 
   const handleClick = () => inputRef.current?.click();
@@ -150,6 +165,11 @@ export default function ResumeUpload({ onFiles, files, disabled }: ResumeUploadP
           </>
         )}
       </div>
+
+      {sizeWarning && (
+        <p className="mt-2 text-xs text-red-600" role="alert">{sizeWarning}</p>
+      )}
+
       <input
         ref={inputRef}
         type="file"

@@ -1,7 +1,4 @@
 import sqlite3
-from pathlib import Path
-
-import pytest
 
 
 def test_get_db_returns_connection():

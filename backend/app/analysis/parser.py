@@ -11,6 +11,7 @@ detection rather than ML.
 
 import re
 import logging
+from datetime import date
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -226,7 +227,7 @@ class ResumeParser:
 
         # Check for "present" / "current" / "now"
         if re.search(r"(present|current|now)", end_str, re.IGNORECASE):
-            end_year = 2026  # current year per system prompt
+            end_year = date.today().year
             # If start is this year too, default to 0.5
             if end_year == start_year:
                 return 0.5

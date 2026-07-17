@@ -9,17 +9,27 @@ export default function MatchScore({ score }: MatchScoreProps) {
   const textColor =
     pct >= 70 ? "text-green-700" : pct >= 40 ? "text-yellow-700" : "text-red-700";
 
+  const label = pct >= 70 ? "Good" : pct >= 40 ? "Fair" : "Poor";
+
   return (
     <div className="flex items-center gap-3">
-      <div className="flex-1 h-3 rounded-full overflow-hidden bg-gray-200">
+      <div
+        role="progressbar"
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`Match score: ${pct}% (${label})`}
+        className="flex-1 h-3 rounded-full overflow-hidden bg-gray-200"
+      >
         <div
           className={`h-full rounded-full transition-all duration-500 ${color}`}
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className={`text-sm font-bold ${textColor}`}>
+      <span className={`text-sm font-bold ${textColor}`} aria-hidden="true">
         {pct}%
       </span>
+      <span className="sr-only">{label} — {pct}% match</span>
     </div>
   );
 }

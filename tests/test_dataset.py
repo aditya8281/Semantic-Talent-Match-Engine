@@ -1,5 +1,3 @@
-import logging
-
 from app.data.dataset import JD_TEMPLATES, DEFAULT_CATEGORIES, generate_job_descriptions
 
 

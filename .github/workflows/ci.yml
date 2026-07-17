@@ -1,0 +1,183 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "20"
+  UV_VERSION: "0.5"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install deps
+        working-directory: backend
+        run: uv sync --only-dev
+
+      - name: Ruff lint
+        working-directory: backend
+        run: uv run ruff check --output-format=github .
+
+      - name: Ruff format check
+        working-directory: backend
+        run: uv run ruff format --check .
+
+  test:
+    runs-on: ubuntu-latest
+    needs: lint
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install deps
+        working-directory: backend
+        run: uv sync
+
+      - name: Build index
+        working-directory: backend
+        run: |
+          mkdir -p data/processed
+          uv run python ../scripts/build_index.py
+
+      - name: Run tests
+        working-directory: backend
+        run: uv run python -m pytest ../tests -v --tb=short --no-header
+
+      - name: Test coverage
+        working-directory: backend
+        run: |
+          uv run pip install pytest-cov
+          uv run python -m pytest ../tests --cov=app --cov-report=term --cov-report=xml --no-header -q
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v5
+        with:
+          file: backend/coverage.xml
+          fail_ci_if_error: false
+
+  benchmark:
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install deps
+        working-directory: backend
+        run: uv sync
+
+      - name: Generate benchmark data
+        working-directory: backend
+        run: |
+          mkdir -p data/processed
+          uv run python ../scripts/generate_benchmark_data.py
+
+      - name: Build index with benchmark data
+        working-directory: backend
+        run: |
+          uv run python -c "
+          import sys, time, numpy as np, pandas as pd
+          sys.path.insert(0, '.')
+          import logging; logging.basicConfig(level=logging.WARNING)
+          from app.embedding.encoder import TextEncoder
+          from app.embedding.index import FAISSIndex
+          from app.data.cleaner import TextCleaner
+          from app.models.database import get_db, close_db
+
+          df = pd.read_csv('data/processed/benchmark_resumes.csv')
+          cleaner = TextCleaner()
+          df = cleaner.clean(df)
+
+          encoder = TextEncoder('all-MiniLM-L6-v2')
+          encoder.load()
+          texts = df['cleaned_text'].tolist()
+          ids = df['ID'].tolist()
+          embeddings = encoder.encode(texts, batch_size=64)
+          index = FAISSIndex()
+          index.build(embeddings, ids)
+          index.save('data/processed/resumes.index', 'data/processed/resume_ids.pkl')
+          np.save('data/processed/embeddings.npy', embeddings)
+
+          db = get_db()
+          db.execute('DELETE FROM resumes')
+          for _, row in df.iterrows():
+              db.execute('INSERT OR REPLACE INTO resumes (id, category, skills, education, experience, certifications, projects, cleaned_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                  (row['ID'], row['Category'], row['Skills'], row['Education'],
+                   row['Experience'], row['Certifications'], row['Projects'], row['cleaned_text']))
+          db.commit()
+          close_db()
+          print(f'Index built: {len(df)} resumes')
+          "
+
+      - name: Run benchmark
+        working-directory: backend
+        run: uv run python ../scripts/run_benchmark.py
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: backend/data/processed/benchmark_report.json
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install deps
+        working-directory: frontend
+        run: npm ci || npm install
+
+      - name: TypeScript check
+        working-directory: frontend
+        run: npx tsc --noEmit
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build

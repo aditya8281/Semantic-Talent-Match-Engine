@@ -44,12 +44,10 @@ export default function ReviewPage() {
       if (e instanceof DOMException && e.name === "AbortError") return;
       setError(e instanceof Error ? e.message : "Analysis failed");
     } finally {
-      if (!controller.signal.aborted) {
-        setLoading(false);
-        uploadingRef.current = false;
-      }
+      setLoading(false);
+      uploadingRef.current = false;
     }
-  }, [files, jdText, loading]);
+  }, [files, jdText]);
 
   const canAnalyze = files.length > 0 && jdText.trim().length >= 10;
 
@@ -117,19 +115,22 @@ export default function ReviewPage() {
       {error && <ErrorMessage message={error} onDismiss={() => setError("")} />}
 
       {/* Results: single = detailed, multiple = ranked list */}
-      {result && result.total === 1 && (
-        <ReviewResult
-          score={result.results[0].score}
-          matchedSkills={result.results[0].matched_skills}
-          relatedSkills={result.results[0].related_skills ?? null}
-          gaps={result.results[0].gaps}
-          suggestions={result.results[0].suggestions}
-          explanation={result.results[0].explanation}
-          experienceYears={result.results[0].experience_years ?? null}
-          educationLevel={result.results[0].education_level ?? null}
-          hasDegree={result.results[0].has_degree ?? null}
-        />
-      )}
+      {result && result.total === 1 && (() => {
+        const r = result.results[0];
+        if (!r) return null;
+        return (
+          <ReviewResult
+            score={r.score}
+            matchedSkills={r.matched_skills}
+            relatedSkills={r.related_skills ?? null}
+            gaps={r.gaps}
+            suggestions={r.suggestions}
+            explanation={r.explanation}
+            experienceYears={r.experience_years ?? null}
+            educationLevel={r.education_level ?? null}
+          />
+        );
+      })()}
 
       {result && result.total > 1 && (
         <BatchResultList results={result.results} errors={result.errors} />

@@ -4,14 +4,17 @@ import { useState, useCallback, useRef } from "react";
 import SearchBar from "@/components/SearchBar";
 import ResultList from "@/components/ResultList";
 import ErrorMessage from "@/components/ErrorMessage";
-import { searchResumes, type CandidateResult } from "@/api/client";
+import { searchResumes, type CandidateResult, ApiError } from "@/api/client";
 
 export default function Home() {
   const [results, setResults] = useState<CandidateResult[]>([]);
+  const [allFetched, setAllFetched] = useState<CandidateResult[]>([]);
   const [latencyMs, setLatencyMs] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [errorType, setErrorType] = useState<string>("");
   const [lastQuery, setLastQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(10);
   const abortRef = useRef<AbortController | null>(null);
 
   const handleSearch = useCallback(async (query: string) => {
@@ -19,24 +22,48 @@ export default function Home() {
     const controller = new AbortController();
     abortRef.current = controller;
 
-    setLoading(true);
     setError("");
+    setErrorType("");
     setResults([]);
+    setAllFetched([]);
     setLastQuery(query);
+    setVisibleCount(10);
+    setLoading(true);
+
     try {
-      const res = await searchResumes(query, 10, controller.signal);
+      const res = await searchResumes(query, 30, controller.signal);
       if (controller.signal.aborted) return;
-      setResults(res.results);
+
+      setAllFetched(res.results ?? []);
+      setResults((res.results ?? []).slice(0, 10));
       setLatencyMs(res.latency_ms);
     } catch (e: unknown) {
       if (e instanceof DOMException && e.name === "AbortError") return;
+      const is429 = e instanceof ApiError && e.isRateLimit;
+      const isServer = e instanceof ApiError && e.isServerError;
+      const isNetwork = e instanceof TypeError && e.message.includes("fetch");
+      if (is429) setErrorType("rate-limit");
+      else if (isServer) setErrorType("server");
+      else if (isNetwork) setErrorType("network");
+      else setErrorType("generic");
       setError(e instanceof Error ? e.message : "Search failed");
     } finally {
-      if (!controller.signal.aborted) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   }, []);
+
+  const handleShowMore = useCallback(() => {
+    const next = visibleCount + 10;
+    setResults(allFetched.slice(0, next));
+    setVisibleCount(next);
+  }, [visibleCount, allFetched]);
+
+  const handleRetry = useCallback(() => {
+    if (lastQuery) handleSearch(lastQuery);
+  }, [lastQuery, handleSearch]);
+
+  const totalAvailable = allFetched.length;
+  const hasMore = visibleCount < totalAvailable;
 
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
@@ -49,17 +76,71 @@ export default function Home() {
 
       <SearchBar onSearch={handleSearch} loading={loading} />
 
+      {/* ── Loading spinner ── */}
       {loading && (
-        <div className="mt-6 flex items-center justify-center py-12" role="status" aria-live="polite">
-          <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
-          <span className="ml-3 text-gray-500">Searching...</span>
+        <div className="mt-8 flex flex-col items-center gap-3" role="status" aria-live="polite">
+          <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <span className="text-sm text-gray-500">Searching candidates…</span>
         </div>
       )}
 
-      {error && <ErrorMessage message={error} onDismiss={() => setError("")} />}
+      {/* ── Error state ── */}
+      {error && (
+        <div className="mt-6">
+          <ErrorMessage message={error} onDismiss={() => { setError(""); setErrorType(""); }} />
+          {(errorType === "network" || errorType === "rate-limit" || errorType === "server") && (
+            <div className="mt-3 flex justify-center">
+              <button
+                onClick={handleRetry}
+                className="px-5 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
+      {/* ── Empty results ── */}
+      {!loading && lastQuery && !error && results.length === 0 && (
+        <div className="mt-10 text-center py-12 px-4">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
+            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-700 mb-2">No matching candidates found</h3>
+          <p className="text-sm text-gray-500 max-w-md mx-auto mb-4">
+            The search found no resumes that match your job description. Try broadening your search with more general terms or different keywords.
+          </p>
+          <button
+            onClick={handleRetry}
+            className="px-5 py-2 text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
+          >
+            Search again
+          </button>
+        </div>
+      )}
+
+      {/* ── Results ── */}
       {results.length > 0 && (
-        <ResultList results={results} jobDescription={lastQuery} latencyMs={latencyMs} />
+        <div className="mt-6">
+          <ResultList results={results} jobDescription={lastQuery} latencyMs={latencyMs} />
+          {/* Pagination */}
+          {hasMore && (
+            <div className="mt-4 flex justify-center">
+              <button
+                onClick={handleShowMore}
+                className="px-6 py-2.5 text-sm font-medium text-blue-700 bg-white border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
+              >
+                Show more results ({totalAvailable - visibleCount} remaining)
+              </button>
+            </div>
+          )}
+          <p className="mt-2 text-center text-xs text-gray-400">
+            Showing {results.length} of {totalAvailable} candidates
+          </p>
+        </div>
       )}
     </main>
   );

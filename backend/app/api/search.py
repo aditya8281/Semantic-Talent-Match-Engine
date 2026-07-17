@@ -1,9 +1,12 @@
 import time
 import uuid
+import logging
 from fastapi import APIRouter, HTTPException
 from app.models.schemas import SearchRequest, SearchResponse, CandidateResult
 from app.retrieval.retriever import ResumeRetriever
 from app.reranking.ranker import ResumeRanker
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -37,11 +40,12 @@ async def search(request: SearchRequest):
                     skills=r.get("skills", ""),
                     education=r.get("education", ""),
                     experience=r.get("experience", ""),
-                    experience_years=r.get("_experience_years"),
+                    experience_years=r.get("experience_years"),
                 )
                 for r in ranked
             ],
             latency_ms=round(latency, 2),
         )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        logger.exception("Search failed")
+        raise HTTPException(status_code=500, detail="Internal search error")

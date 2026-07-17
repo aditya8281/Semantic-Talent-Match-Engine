@@ -59,13 +59,6 @@ class TestSkillMatcherWithGraph:
         )
         assert "rust" in extras
 
-    def test_match_basic_legacy_returns_3(self):
-        result = SkillMatcher.match_basic(
-            "Python and React",
-            "Python, Django, and Vue",
-        )
-        assert len(result) == 3
-
 
 class TestSkillMatchRatio:
     def test_exact_only(self):

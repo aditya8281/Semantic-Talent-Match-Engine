@@ -11,7 +11,6 @@ interface ReviewResultProps {
   explanation: string;
   experienceYears: number | null;
   educationLevel: string | null;
-  hasDegree: boolean | null;
 }
 
 export default function ReviewResult({
@@ -23,7 +22,6 @@ export default function ReviewResult({
   explanation,
   experienceYears,
   educationLevel,
-  hasDegree,
 }: ReviewResultProps) {
   return (
     <div className="mt-8">

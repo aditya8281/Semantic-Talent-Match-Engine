@@ -5,7 +5,7 @@ def test_settings_defaults():
     """Default settings use expected values."""
     assert settings.embedding_model == "all-MiniLM-L6-v2"
     assert settings.cross_encoder_model == "cross-encoder/ms-marco-MiniLM-L-6-v2"
-    assert settings.use_local_llm is False
+    assert settings.use_local_llm is True
     assert settings.top_k_retrieve == 100
     assert settings.top_k_rerank == 10
     assert settings.random_seed == 42

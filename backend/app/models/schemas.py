@@ -50,3 +50,4 @@ class HealthResponse(BaseModel):
     models_loaded: bool = False
     index_size: int = 0
     llm_available: bool = False
+    circuit_breaker: dict | None = None

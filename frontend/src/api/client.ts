@@ -1,5 +1,5 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 export interface CandidateResult {
   resume_id: string;
@@ -36,12 +36,16 @@ export interface ExplainResponse {
   key_gaps: string[];
 }
 
-class ApiError extends Error {
+export class ApiError extends Error {
   status: number;
+  isRateLimit: boolean;
+  isServerError: boolean;
   constructor(message: string, status: number) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.isRateLimit = status === 429;
+    this.isServerError = status >= 500;
   }
 }
 
@@ -78,7 +82,7 @@ async function parseJsonSafe(res: Response): Promise<unknown> {
 
 export async function searchResumes(
   jd: string,
-  topK = 10,
+  topK = 30,
   signal?: AbortSignal,
 ): Promise<SearchResponse> {
   const res = await fetchWithTimeout(
@@ -86,13 +90,19 @@ export async function searchResumes(
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ job_description: jd, top_k: topK }),
+      body: JSON.stringify({ job_description: jd, top_k: Math.min(topK, 50) }),
       signal,
     },
   );
   if (!res.ok) {
     const err = (await parseJsonSafe(res)) as { detail?: string };
-    throw new ApiError(err.detail || "Search failed", res.status);
+    const msg =
+      res.status === 429
+        ? "Rate limit reached. Please wait a moment before trying again."
+        : res.status === 503
+          ? "Server is busy or loading. Please try again."
+          : err.detail || `Search failed (${res.status})`;
+    throw new ApiError(msg, res.status);
   }
   return (await parseJsonSafe(res)) as SearchResponse;
 }
@@ -118,7 +128,11 @@ export async function explainMatch(
   );
   if (!res.ok) {
     const err = (await parseJsonSafe(res)) as { detail?: string };
-    throw new ApiError(err.detail || "Explanation failed", res.status);
+    const msg =
+      res.status === 429
+        ? "Rate limit reached. Please wait a moment."
+        : err.detail || `Explanation failed (${res.status})`;
+    throw new ApiError(msg, res.status);
   }
   return (await parseJsonSafe(res)) as ExplainResponse;
 }

@@ -9,9 +9,9 @@ interface BatchResultListProps {
 }
 
 function ExperienceBadge({ years, level }: { years: number | null; level: string | null }) {
-  if (!years && !level) return null;
+  if (years == null && level == null) return null;
   const parts: string[] = [];
-  if (years) parts.push(`${years}y exp`);
+  if (years != null) parts.push(`${years}y exp`);
   if (level) parts.push(level.charAt(0).toUpperCase() + level.slice(1));
   return (
     <span className="inline-flex items-center gap-1 text-xs text-gray-500 bg-gray-100 rounded-full px-2 py-0.5">
@@ -55,7 +55,8 @@ function ResultCard({ item }: { item: BatchResultItem }) {
 export default function BatchResultList({ results, errors }: BatchResultListProps) {
   if (results.length === 0 && errors.length === 0) return null;
 
-  const topScore = results.length > 0 ? results[0].score : 0;
+  const top = results[0];
+  const topScore = top ? top.score : 0;
 
   return (
     <div className="mt-8">
@@ -64,14 +65,14 @@ export default function BatchResultList({ results, errors }: BatchResultListProp
         <h2 className="text-lg font-semibold text-gray-800">
           Results ({results.length})
         </h2>
-        {results.length > 0 && (
+        {top && (
           <div className="text-right">
             <span className="text-sm text-gray-500">Top match: </span>
             <span className="text-sm font-bold text-gray-800">
               {Math.round(topScore * 100)}%
             </span>
             <span className="text-xs text-gray-400 ml-1">
-              &middot; {results[0].filename}
+              &middot; {top.filename}
             </span>
           </div>
         )}

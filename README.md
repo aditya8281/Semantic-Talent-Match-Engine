@@ -38,46 +38,73 @@ On first startup the backend builds the FAISS index (downloads sentence-transfor
 ## Architecture
 
 ```
-┌─────────────────┐     ┌───────────────────────────────────┐
-│   Frontend       │     │    Backend                        │
-│   Next.js 14     │────▶│   FastAPI                         │
-│   Port 3000      │     │   Port 8000                       │
-└─────────────────┘     └──────────┬────────────────────────┘
+┌─────────────────┐     ┌───────────────────────────────────────┐
+│   Frontend       │     │    Backend                            │
+│   Next.js 14     │────▶│   FastAPI                             │
+│   Port 3000      │     │   Port 8000                           │
+└─────────────────┘     └──────────┬────────────────────────────┘
                                    │
-                      ┌────────────┴────────────┐
-                      │  ML Pipeline (in-process)│
-                      │  ┌──────┐ ┌──────────┐   │
-                      │  │FAISS │ │Cross-    │   │
-                      │  │Index │ │Encoder   │   │
-                      │  └──────┘ └──────────┘   │
-                      │  ┌──────┐ ┌──────────┐   │
-                      │  │SQLite│ │(Optional)│   │
-                      │  │      │ │Local LLM │   │
-                      │  └──────┘ └──────────┘   │
-                      │  ┌────────────────────┐  │
-                      │  │ Resume Parser       │  │
-                      │  │ → sections          │  │
-                      │  │ → experience years  │  │
-                      │  │ → education level   │  │
-                      │  └────────────────────┘  │
-                      │  ┌────────────────────┐  │
-                      │  │ Skill Graph (30+)   │  │
-                      │  │ → related matches   │  │
-                      │  │ → partial scoring   │  │
-                      │  └────────────────────┘  │
-                      └─────────────────────────┘
+                      ┌────────────┴────────────────┐
+                      │   ML Pipeline (in-process)    │
+                      │  ┌──────┐ ┌──────────┐       │
+                      │  │FAISS │ │BM25+     │       │
+                      │  │Index │ │Index     │       │
+                      │  └──┬───┘ └────┬─────┘       │
+                      │     └────┬─────┘              │
+                      │     RRF Fusion                │
+                      │  ┌──────────────────────┐     │
+                      │  │ JD Intent Analyzer    │     │
+                      │  │ → category (20 types) │     │
+                      │  │ → seniority level     │     │
+                      │  │ → required/preferred  │     │
+                      │  │   skill splitting     │     │
+                      │  └──────────┬───────────┘     │
+                      │  ┌──────────┴───────────┐     │
+                      │  │ Cross-Encoder +       │     │
+                      │  │ Composite Scoring     │     │
+                      │  │ → CE (0.40)           │     │
+                      │  │ → skill 2×req (0.25)  │     │
+                      │  │ → category (0.15)     │     │
+                      │  │ → experience (0.10)   │     │
+                      │  │ → seniority (0.10)    │     │
+                      │  └──────────────────────┘     │
+                      │  ┌──────┐ ┌──────────┐       │
+                      │  │SQLite│ │(Optional)│       │
+                      │  │      │ │Local LLM │       │
+                      │  └──────┘ └──────────┘       │
+                      │  ┌─────────────────────┐     │
+                      │  │ Section Chunker      │     │
+                      │  │ → weighted sections  │     │
+                      │  │ → fallback for       │     │
+                      │  │   unstructured text  │     │
+                      │  └─────────────────────┘     │
+                      │  ┌────────────────────┐      │
+                      │  │ Resume Parser       │      │
+                      │  │ → sections          │      │
+                      │  │ → experience years  │      │
+                      │  │ → education level   │      │
+                      │  └────────────────────┘      │
+                      │  ┌────────────────────┐      │
+                      │  │ Skill Graph (30+)   │      │
+                      │  │ → related matches   │      │
+                      │  │ → partial scoring   │      │
+                      │  └────────────────────┘      │
+                      └─────────────────────────────┘
 ```
 
 ## Pipeline
 
 1. **Text Cleaning** — Resume fields (skills, education, experience) cleaned and combined
-2. **Embedding** — SentenceTransformer (`all-MiniLM-L6-v2`) converts resumes to 384-dim vectors
-3. **Vector Search** — FAISS `IndexFlatIP` retrieves top-100 candidates via cosine similarity
-4. **Reranking** — Cross-encoder (`ms-marco-MiniLM-L-6-v2`) scores each (JD, resume) pair
-5. **Skill Matching** — Skill ontology graph gives partial credit for related skills (e.g., Python→Django)
-6. **Resume Parsing** — Structure extraction: sections, experience years, education level
-7. **Composite Scoring** — `50% CE + 30% skill_ratio + 20% experience_years` (search) or `50% CE + 30% cosine + 20% skill_ratio` (review)
-8. **Explanation** — Template-based or LLM-generated explanation of match quality
+2. **JD Intent Analysis** — Classify JD into 20 categories, extract seniority level, required/preferred skills
+3. **Section Chunking** — Split resumes into weighted sections for targeted retrieval
+4. **Embedding** — SentenceTransformer (`all-MiniLM-L6-v2`) converts resumes to 384-dim vectors
+5. **Vector Search** — FAISS `IndexFlatIP` retrieves top-100 candidates via cosine similarity
+6. **Sparse Search** — BM25+ indexes resumes; hybrid retrieval via Reciprocal Rank Fusion (RRF, k=60)
+7. **Reranking** — Cross-encoder (`ms-marco-MiniLM-L-6-v2`) scores each (JD, resume) pair
+8. **Skill Matching** — Skill ontology graph gives partial credit for related skills (e.g., Python→Django)
+9. **Resume Parsing** — Structure extraction: sections, experience years, education level
+10. **Enhanced Composite Scoring** — `40% CE + 25% skill (req 2× pref) + 15% category + 10% experience + 10% seniority`
+11. **Explanation** — Template-based or LLM-generated explanation of match quality
 
 ## API Endpoints
 
@@ -258,11 +285,12 @@ uv run python3 ../scripts/generate_sample_data.py
 cd backend
 uv run python3 -m pytest ../tests/ -v
 
-# 137 tests covering all modules:
+# 182 tests covering all modules:
 # - api, cleaner, config, database, dataset
 # - encoder, index, loader, local_llm
 # - metrics, parser, ranker, retriever
 # - skill_graph, skill_matcher, template
+# - bm25, jd_analyzer, chunker
 ```
 
 Tests run against an in-memory SQLite database — no disk artifacts.
@@ -291,11 +319,13 @@ Precision, recall, and ranking quality computed per category:
 ```
 backend/
   app/
-    analysis/         # Resume parsing, skill graph, skill matching
+    analysis/         # Resume parsing, skill graph, JD intent, chunking
       parser.py       # Section splitting, experience years, education
       skill_graph.py  # 40+ skill clusters with bidirectional relations
       skill_matcher.py# Keyword matcher + graph-integrated scoring
       pdf_extractor.py# pypdf text extraction
+      jd_analyzer.py  # JD intent: 20 category signatures, seniority, skill split
+      chunker.py      # Weighted section chunking for targeted retrieval
     api/              # REST endpoints (health, search, rank, explain, analyze)
     data/             # Dataset loading, cleaning, generation
     embedding/        # TextEncoder + FAISSIndex
@@ -303,7 +333,9 @@ backend/
     explanation/      # TemplateExplainer + LocalLLMExplainer
     models/           # Pydantic schemas + SQLite database
     reranking/        # CrossEncoderScorer + ResumeRanker (composite scoring)
-    retrieval/        # ResumeRetriever (encode → search → enrich)
+    retrieval/        # ResumeRetriever + BM25+ sparse index
+      retriever.py    # Dense → BM25 hybrid via RRF fusion
+      bm25.py         # BM25+ with k1/b/delta tuning, pre-tokenized
     main.py           # FastAPI app factory with lifespan
   data/
     sample/           # Generated sample resumes CSV
@@ -312,7 +344,7 @@ backend/
   pyproject.toml      # Project metadata + dependencies
   Dockerfile          # Multi-stage build
 scripts/              # generate_sample_data, build_index, evaluate
-tests/                # 16 test files, 137 tests
+tests/                # 19 test files, 182 tests
 frontend/
   src/
     app/              # Next.js pages (/ and /review)

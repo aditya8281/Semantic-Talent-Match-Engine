@@ -24,6 +24,7 @@ export default function NavBar() {
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={isActive ? "page" : undefined}
                 className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
                   isActive
                     ? "bg-blue-50 text-blue-700"

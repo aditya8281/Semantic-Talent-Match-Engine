@@ -15,7 +15,7 @@ services:
       - RANDOM_SEED=42
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:${BACKEND_PORT:-8000}/health"]
+      test: ["CMD", "python3", "-c", "import urllib.request; exit(0 if urllib.request.urlopen('http://localhost:${BACKEND_PORT:-8000}/health').status == 200 else 1)"]
       interval: 30s
       timeout: 5s
       retries: 3

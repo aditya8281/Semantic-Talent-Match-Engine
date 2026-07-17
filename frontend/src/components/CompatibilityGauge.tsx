@@ -20,7 +20,8 @@ export default function CompatibilityGauge({ score }: CompatibilityGaugeProps) {
         <svg
           className="w-full h-full -rotate-90"
           viewBox="0 0 120 120"
-          aria-hidden="true"
+          role="img"
+          aria-label={`Compatibility score: ${pct}%`}
         >
           {/* Background track */}
           <circle

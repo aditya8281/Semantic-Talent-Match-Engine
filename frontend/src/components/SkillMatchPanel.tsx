@@ -19,7 +19,7 @@ export default function SkillMatchPanel({ matched, gaps, related }: SkillMatchPa
           <div className="flex flex-wrap gap-1.5">
             {matched.map((skill) => (
               <span
-                key={skill}
+                key={`matched-${skill}`}
                 className="inline-block px-2.5 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full"
               >
                 {skill}
@@ -38,7 +38,7 @@ export default function SkillMatchPanel({ matched, gaps, related }: SkillMatchPa
           <div className="flex flex-wrap gap-1.5">
             {related.map((skill) => (
               <span
-                key={skill}
+                key={`related-${skill}`}
                 className="inline-block px-2.5 py-1 text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200 rounded-full"
               >
                 ~ {skill}
@@ -57,7 +57,7 @@ export default function SkillMatchPanel({ matched, gaps, related }: SkillMatchPa
           <div className="flex flex-wrap gap-1.5">
             {gaps.map((skill) => (
               <span
-                key={skill}
+                key={`gap-${skill}`}
                 className="inline-block px-2.5 py-1 text-xs font-medium bg-red-50 text-red-700 border border-red-200 rounded-full"
               >
                 {skill}

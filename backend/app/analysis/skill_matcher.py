@@ -1,6 +1,5 @@
 import re
 import logging
-from typing import Optional
 
 from app.analysis.skill_graph import compute_related_match, related_skill_weight
 
@@ -188,6 +187,13 @@ ALL_SKILLS: list[str] = [
 _SKILL_CASE_MAP: dict[str, str] = {s.lower(): s for s in ALL_SKILLS}
 
 
+# Pre-compile word-boundary patterns for all skills
+_SKILL_PATTERNS: list[tuple[re.Pattern, str]] = [
+    (re.compile(r"(?<![a-z])" + re.escape(s) + r"(?![a-z])", re.IGNORECASE), s)
+    for s in ALL_SKILLS
+]
+
+
 class SkillMatcher:
     """Extracts and matches skills between resume and job description.
 
@@ -204,12 +210,7 @@ class SkillMatcher:
         found: list[str] = []
         seen: set[str] = set()
 
-        for skill in SkillMatcher.SKILLS_SET:
-            # Word-boundary match to avoid false positives
-            pattern = re.compile(
-                r"(?<![a-z])" + re.escape(skill) + r"(?![a-z])",
-                re.IGNORECASE,
-            )
+        for pattern, skill in _SKILL_PATTERNS:
             if pattern.search(lower):
                 if skill not in seen:
                     seen.add(skill)
@@ -221,7 +222,7 @@ class SkillMatcher:
     def match(
         resume_text: str,
         jd_text: str,
-    ) -> tuple[list[str], list[str], list[str], Optional[list[str]]]:
+    ) -> tuple[list[str], list[str], list[str], list[str] | None]:
         """
         Compare resume skills against JD-required skills, using skill graph.
 
@@ -261,25 +262,7 @@ class SkillMatcher:
         return matched, gaps, extras, related_skills if related_skills else None
 
     @staticmethod
-    def match_basic(
-        resume_text: str,
-        jd_text: str,
-    ) -> tuple[list[str], list[str], list[str]]:
-        """Legacy: exact-match only, no graph. Used by external consumers that expect 3-tuple."""
-        jd_skills = SkillMatcher._extract_skills(jd_text)
-        resume_skills = SkillMatcher._extract_skills(resume_text)
-
-        jd_lower = set(s.lower() for s in jd_skills)
-        resume_lower = set(s.lower() for s in resume_skills)
-
-        matched = [s for s in jd_skills if s.lower() in resume_lower]
-        gaps = [s for s in jd_skills if s.lower() not in resume_lower]
-        extras = [s for s in resume_skills if s.lower() not in jd_lower]
-
-        return matched, gaps, extras
-
-    @staticmethod
-    def skill_match_ratio(matched: list[str], gaps: list[str], related: Optional[list[str]] = None) -> float:
+    def skill_match_ratio(matched: list[str], gaps: list[str], related: list[str] | None = None) -> float:
         """
         Proportion of JD-required skills that the resume covers.
 
@@ -302,8 +285,8 @@ class SuggestionGenerator:
         gaps: list[str],
         extras: list[str],
         score: float,
-        related_skills: Optional[list[str]] = None,
-        experience_years: Optional[float] = None,
+        related_skills: list[str] | None = None,
+        experience_years: float | None = None,
     ) -> list[str]:
         suggestions: list[str] = []
 

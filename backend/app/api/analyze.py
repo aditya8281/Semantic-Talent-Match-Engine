@@ -1,27 +1,28 @@
 import logging
+
 import numpy as np
 from fastapi import APIRouter, HTTPException, File, Form, UploadFile
 
 from app.embedding.encoder import TextEncoder
 from app.reranking.cross_encoder import CrossEncoderScorer
+from app.reranking.batched_ce import BatchedCEScorer
 from app.data.cleaner import TextCleaner
 from app.analysis.pdf_extractor import PdfExtractor
 from app.analysis.parser import ResumeParser
 from app.analysis.skill_matcher import SkillMatcher, SuggestionGenerator
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
 _encoder: TextEncoder | None = None
-_cross_encoder: CrossEncoderScorer | None = None
+_cross_encoder: CrossEncoderScorer | BatchedCEScorer | None = None
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
 def init_analyze(
     encoder: TextEncoder,
-    cross_encoder: CrossEncoderScorer,
+    cross_encoder: CrossEncoderScorer | BatchedCEScorer,
 ) -> None:
     global _encoder, _cross_encoder
     _encoder = encoder

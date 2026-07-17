@@ -47,7 +47,7 @@ async def rank(request: RankRequest):
                 skills=r.get("skills", ""),
                 education=r.get("education", ""),
                 experience=r.get("experience", ""),
-                experience_years=r.get("_experience_years"),
+                experience_years=r.get("experience_years"),
             )
             for r in ranked
         ]
