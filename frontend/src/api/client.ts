@@ -170,6 +170,23 @@ export interface EvidenceGraphInfo {
   root_nodes: string[];
 }
 
+export interface SelfEvalInfo {
+  quality_score: number;
+  warnings: string[];
+  inconsistencies: string[];
+  corrections: string[];
+  confidence_adjustment: number;
+}
+
+export interface RecommendationItem {
+  type: string;
+  recommendation: string;
+  skill: string;
+  relevance: number;
+  courses: { name: string; platform: string; url: string }[];
+  reason: string;
+}
+
 export interface ConfidenceMetadata {
   persona: number | null;
   jd_intent: number | null;
@@ -196,6 +213,8 @@ export interface AnalyzeResponse {
   score_breakdown?: ScoreBreakdown;
   adaptive_scoring?: AdaptiveScoringInfo;
   evidence_graph?: EvidenceGraphInfo;
+  evaluation?: SelfEvalInfo;
+  recommendations?: RecommendationItem[];
   confidence?: ConfidenceMetadata;
   judge_scores: {
     semantic: number;
@@ -389,6 +408,8 @@ export interface BatchResultItem {
   score_breakdown?: ScoreBreakdown;
   adaptive_scoring?: AdaptiveScoringInfo;
   evidence_graph?: EvidenceGraphInfo;
+  evaluation?: SelfEvalInfo;
+  recommendations?: RecommendationItem[];
   confidence?: ConfidenceMetadata;
   judge_scores?: {
     semantic: number;

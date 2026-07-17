@@ -22,6 +22,8 @@ from app.analysis.completeness import score_completeness
 from app.explanation.breakdown import breakdown_judge_scores
 from app.scoring.adaptive import compute_adaptive_score
 from app.scoring.evidence_graph import build_evidence_graph
+from app.scoring.recommend import generate_recommendations
+from app.scoring.self_eval import self_evaluate
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -190,6 +192,20 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         logger.warning("Score breakdown failed: %s", exc)
         score_breakdown = None
 
+    # ── Phase 5: Self-evaluation ──────────────────────────────────
+    try:
+        evaluation = self_evaluate(
+            judge_scores=judge_scores_dict,
+            candidate_persona=candidate_persona,
+            jd_intent=jd_intent.to_dict() if jd_intent else None,
+            contradictions=contradictions,
+            skill_maturity=skill_maturity,
+            project_importance=project_importance,
+        )
+    except Exception as exc:
+        logger.warning("Self-evaluation failed: %s", exc)
+        evaluation = None
+
     # Collect evidence
     evidence = collect_evidence(enriched, resume_text)
 
@@ -225,6 +241,19 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
     jd_total = skl_details.get("jd_total", 0)
     if jd_total > exact:
         skill_gaps.append(f"Missing {jd_total - exact} of {jd_total} required skill concepts")
+
+    # ── Phase 5: Recommendations ──────────────────────────────────
+    try:
+        recommendations = generate_recommendations(
+            missing_skills=skill_gaps,
+            existing_skills=matched_skills,
+            candidate_persona=candidate_persona,
+            skill_maturity=skill_maturity,
+            project_importance=project_importance,
+        )
+    except Exception as exc:
+        logger.warning("Recommendations failed: %s", exc)
+        recommendations = None
 
     # Extra evidence-driven data
     related_skills = []
@@ -285,6 +314,8 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         "score_breakdown": score_breakdown,
         "adaptive_scoring": adaptive,
         "evidence_graph": evidence_graph,
+        "evaluation": evaluation,
+        "recommendations": recommendations,
         "suggestions": _generate_suggestions(display_score, enriched, resume_enrichment),
         "explanation": " ".join(evidence_lines),
         "experience_years": exp_years,

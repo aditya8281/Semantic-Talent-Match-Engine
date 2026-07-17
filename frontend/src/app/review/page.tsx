@@ -208,6 +208,8 @@ export default function ReviewPage() {
           scoreBreakdown={singleResult.score_breakdown}
           confidence={singleResult.confidence}
           adaptiveScoring={singleResult.adaptive_scoring}
+          evaluation={singleResult.evaluation}
+          recommendations={singleResult.recommendations}
         />
       )}
 
@@ -240,6 +242,8 @@ export default function ReviewPage() {
                   scoreBreakdown={r.score_breakdown}
                   confidence={r.confidence}
                   adaptiveScoring={r.adaptive_scoring}
+                  evaluation={r.evaluation}
+                  recommendations={r.recommendations}
                 />
               );
             })()

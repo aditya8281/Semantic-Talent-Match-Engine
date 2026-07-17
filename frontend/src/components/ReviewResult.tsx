@@ -8,6 +8,7 @@ import type {
   MetaJudgeInfo, CandidatePersonaInfo, JDIntentInfo,
   SkillMaturityInfo, ProjectImportanceInfo, ContradictionsInfo,
   CompletenessInfo, ScoreBreakdown, ConfidenceMetadata, AdaptiveScoringInfo,
+  SelfEvalInfo, RecommendationItem,
 } from "@/api/client";
 
 interface JudgeScores {
@@ -39,6 +40,8 @@ interface ReviewResultProps {
   scoreBreakdown?: ScoreBreakdown;
   confidence?: ConfidenceMetadata;
   adaptiveScoring?: AdaptiveScoringInfo;
+  evaluation?: SelfEvalInfo;
+  recommendations?: RecommendationItem[];
 }
 
 function InfoChip({ icon, label }: { icon: ReactNode; label: string }) {
@@ -80,6 +83,8 @@ export default function ReviewResult({
   scoreBreakdown,
   confidence,
   adaptiveScoring,
+  evaluation,
+  recommendations,
 }: ReviewResultProps) {
   const [view, setView] = useState<"recruiter" | "candidate">("recruiter");
   const judgeLabels: [keyof JudgeScores, string][] = [
@@ -251,6 +256,26 @@ export default function ReviewResult({
                 </details>
               )}
 
+              {/* Self-evaluation */}
+              {evaluation && evaluation.warnings.length + evaluation.inconsistencies.length > 0 && (
+                <div className="bg-red-50 rounded-lg p-3 border border-red-200">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="text-red-600 text-xs font-semibold">Analysis Quality</span>
+                    <span className="text-[10px] text-red-500 ml-auto">{Math.round(evaluation.quality_score * 100)}%</span>
+                  </div>
+                  {evaluation.warnings.map((w, i) => (
+                    <p key={i} className="text-[11px] text-red-700 flex gap-1.5 mb-1">
+                      <span>⚠</span><span>{w}</span>
+                    </p>
+                  ))}
+                  {evaluation.inconsistencies.map((inc, i) => (
+                    <p key={i} className="text-[11px] text-amber-700 flex gap-1.5 mb-1">
+                      <span>!</span><span>{inc}</span>
+                    </p>
+                  ))}
+                </div>
+              )}
+
               {/* Contradictions */}
               {contradictions && contradictions.total > 0 && (
                 <div className="bg-amber-50 rounded-lg p-3 border border-amber-200">
@@ -400,6 +425,38 @@ export default function ReviewResult({
                     ))}
                   </div>
                 </details>
+              )}
+
+              {/* Recommendations */}
+              {recommendations && recommendations.length > 0 && (
+                <div>
+                  <h4 className="text-xs font-semibold text-gray-700 mb-2">Recommendations</h4>
+                  <div className="space-y-2">
+                    {recommendations.slice(0, 5).map((rec, i) => (
+                      <div key={i} className="text-xs bg-gray-50 rounded-lg p-2.5 border border-gray-100 flex items-start gap-2">
+                        <span className={`mt-0.5 ${
+                          rec.type === "skill" ? "text-yellow-500" :
+                          rec.type === "role" ? "text-blue-500" : "text-green-500"
+                        }`}>
+                          {rec.type === "skill" ? "→" : rec.type === "role" ? "▸" : "◆"}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-gray-800">{rec.recommendation}</p>
+                          <p className="text-gray-500 mt-0.5">{rec.reason}</p>
+                          {rec.courses.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                              {rec.courses.map((c, ci) => (
+                                <span key={ci} className="text-[9px] bg-white text-gray-500 border border-gray-200 rounded px-1.5 py-0.5">
+                                  {c.name} ({c.platform})
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
 
               {/* Score explanation for candidates */}
