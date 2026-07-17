@@ -12,13 +12,13 @@ export default function ResultList({ results, jobDescription, latencyMs }: Resul
 
   return (
     <div className="mt-6">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-2">
         <h2 className="text-lg font-semibold text-gray-800">
           Results ({results.length})
         </h2>
         <span className="text-xs text-gray-400">{latencyMs.toFixed(0)} ms</span>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {results.map((r, i) => (
           <ResultCard key={r.resume_id} result={r} jobDescription={jobDescription} index={i} />
         ))}

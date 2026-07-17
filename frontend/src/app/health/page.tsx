@@ -79,7 +79,7 @@ export default function HealthPage() {
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
       {/* Header */}
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-10">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 text-balance">System Health</h1>
           <p className="text-sm text-gray-500 mt-1">Backend service status and model availability</p>
@@ -146,10 +146,10 @@ export default function HealthPage() {
           </div>
 
           {/* Status grid */}
-          <h2 className="text-sm font-semibold text-gray-900 mb-3">
+          <h2 className="text-sm font-semibold text-gray-900 mb-4">
             Components
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10">
             <StatusCard
               label="Dense Index"
               ok={data.index_size > 0}
@@ -175,10 +175,10 @@ export default function HealthPage() {
           {/* Circuit breaker */}
           {data.circuit_breaker && Object.keys(data.circuit_breaker).length > 0 && (
             <>
-              <h2 className="text-sm font-semibold text-gray-900 mb-3">
+              <h2 className="text-sm font-semibold text-gray-900 mb-4">
                 Circuit Breaker
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {Object.entries(data.circuit_breaker).map(([key, val]) => (
                   <CircuitState key={key} name={key} state={val} />
                 ))}

@@ -9,7 +9,7 @@ export default function SkillMatchPanel({ matched, gaps, related }: SkillMatchPa
   if (!hasAny) return null;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Matched */}
       {matched.length > 0 && (
         <div>

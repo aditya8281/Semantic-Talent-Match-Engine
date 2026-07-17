@@ -5,7 +5,7 @@ interface ErrorMessageProps {
 
 export default function ErrorMessage({ message, onDismiss }: ErrorMessageProps) {
   return (
-    <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 animate-fadeIn">
+    <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-4 animate-fadeIn">
       <span className="flex-shrink-0 w-6 h-6 rounded-full bg-red-100 flex items-center justify-center text-red-500 text-xs font-bold" aria-hidden="true">
         !
       </span>

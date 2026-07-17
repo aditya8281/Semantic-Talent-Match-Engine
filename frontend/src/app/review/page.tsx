@@ -82,7 +82,7 @@ export default function ReviewPage() {
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
       {/* Header */}
-      <header className="mb-8">
+      <header className="mb-10">
         <h1 className="text-2xl font-bold text-gray-900 text-balance">Resume Analysis</h1>
         <p className="text-sm text-gray-500 mt-1">
           Upload resumes (PDF) and a job description. Get ranked compatibility scores,
@@ -91,7 +91,7 @@ export default function ReviewPage() {
       </header>
 
       {/* Mode toggle */}
-      <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit mb-6" role="tablist" aria-label="Analysis mode">
+      <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit mb-4" role="tablist" aria-label="Analysis mode">
         <button
           role="tab"
           aria-selected={mode === "single"}

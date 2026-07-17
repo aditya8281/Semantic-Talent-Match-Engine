@@ -185,9 +185,9 @@ export default function Home() {
 
       {/* Results */}
       {results.length > 0 && !loading && (
-        <div className="mt-6">
+        <div className="mt-8">
           <ResultList results={results} jobDescription={lastQuery} latencyMs={latencyMs} />
-          <div className="mt-4 flex items-center justify-center gap-3">
+          <div className="mt-6 flex items-center justify-center gap-4">
             {hasMore && (
               <button
                 onClick={handleShowMore}

@@ -72,14 +72,14 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
 
       {/* Skeleton loader */}
       {loading && (
-        <div className="mt-2 p-3 rounded-lg overflow-hidden">
+        <div className="mt-2 p-4 rounded-lg overflow-hidden">
           <div className="h-3 skeleton-shimmer rounded w-full mb-2" />
           <div className="h-3 skeleton-shimmer rounded w-3/4" />
         </div>
       )}
 
       {expanded && data && (
-        <div className="mt-2 p-3 bg-blue-50/40 rounded-lg border border-blue-100 text-sm text-gray-700">
+        <div className="mt-2 p-4 bg-blue-50/40 rounded-lg border border-blue-100 text-sm text-gray-700">
           <p className="leading-relaxed">{data.explanation}</p>
           {data.key_strengths.length > 0 && (
             <div className="mt-2 pt-2 border-t border-blue-100">

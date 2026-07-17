@@ -22,8 +22,8 @@ function ExperienceBadge({ years, level }: { years: number | null; level: string
 
 function ResultCard({ item }: { item: BatchResultItem }) {
   return (
-    <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-5">
-      <div className="flex items-start gap-4">
+    <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+      <div className="flex items-start gap-6">
         {/* Compact gauge */}
         <div className="flex-shrink-0 w-24">
           <CompatibilityGauge score={item.score} />
