@@ -2,9 +2,9 @@ import CompatibilityGauge from "./CompatibilityGauge";
 import SkillMatchPanel from "./SkillMatchPanel";
 import SuggestionList from "./SuggestionList";
 import ArchetypeBadge from "./ArchetypeBadge";
-import { ClockIcon, GraduationIcon } from "./Icons";
+import { ClockIcon, GraduationIcon, StarIcon, CheckIcon, ArrowRightIcon } from "./Icons";
 import type { ReactNode } from "react";
-import type { MetaJudgeInfo } from "@/api/client";
+import type { MetaJudgeInfo, CandidatePersonaInfo, JDIntentInfo } from "@/api/client";
 
 interface JudgeScores {
   semantic: number;
@@ -26,6 +26,8 @@ interface ReviewResultProps {
   judgeScores?: JudgeScores;
   skillBreakdown?: string[];
   metaJudge?: MetaJudgeInfo;
+  candidatePersona?: CandidatePersonaInfo;
+  jdIntent?: JDIntentInfo;
 }
 
 function InfoChip({ icon, label }: { icon: ReactNode; label: string }) {
@@ -36,6 +38,15 @@ function InfoChip({ icon, label }: { icon: ReactNode; label: string }) {
     </span>
   );
 }
+
+const INTENT_LABELS: Record<string, string> = {
+  build: "Building",
+  improve: "Improving",
+  deploy: "Deploying",
+  research: "Researching",
+  maintain: "Maintaining",
+  evaluate: "Evaluating",
+};
 
 export default function ReviewResult({
   score,
@@ -49,6 +60,8 @@ export default function ReviewResult({
   judgeScores,
   skillBreakdown,
   metaJudge,
+  candidatePersona,
+  jdIntent,
 }: ReviewResultProps) {
   const judgeLabels: [keyof JudgeScores, string][] = [
     ["semantic", "Semantic"],
@@ -84,6 +97,66 @@ export default function ReviewResult({
               )}
               {educationLevel && (
                 <InfoChip icon={<GraduationIcon className="w-3.5 h-3.5" />} label={educationLevel.charAt(0).toUpperCase() + educationLevel.slice(1)} />
+              )}
+            </div>
+          )}
+
+          {/* Candidate Persona */}
+          {candidatePersona && candidatePersona.primary_role && (
+            <div className="bg-blue-50 rounded-lg p-3 border border-blue-100">
+              <div className="flex items-center gap-2 mb-1.5">
+                <StarIcon className="w-3.5 h-3.5 text-blue-600" />
+                <span className="text-xs font-semibold text-blue-800">Candidate Persona</span>
+                <span className="text-[10px] text-blue-500 ml-auto">
+                  {Math.round(candidatePersona.confidence * 100)}% confidence
+                </span>
+              </div>
+              <p className="text-sm font-semibold text-blue-900">
+                {candidatePersona.primary_role}
+                {candidatePersona.secondary_roles.length > 0 && (
+                  <span className="font-normal text-blue-700">
+                    {" · "}{candidatePersona.secondary_roles.join(", ")}
+                  </span>
+                )}
+              </p>
+              {candidatePersona.strengths.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {candidatePersona.strengths.map((s) => (
+                    <span key={s} className="text-[10px] font-medium text-blue-700 bg-blue-100 rounded-full px-2 py-0.5">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* JD Intent */}
+          {jdIntent && jdIntent.primary_intent && (
+            <div className="bg-indigo-50 rounded-lg p-3 border border-indigo-100">
+              <div className="flex items-center gap-2 mb-1.5">
+                <ArrowRightIcon className="w-3.5 h-3.5 text-indigo-600" />
+                <span className="text-xs font-semibold text-indigo-800">Role Intent</span>
+                <span className="text-[10px] text-indigo-500 ml-auto">
+                  {Math.round(jdIntent.confidence * 100)}% confidence
+                </span>
+              </div>
+              <p className="text-sm font-semibold text-indigo-900">
+                {INTENT_LABELS[jdIntent.primary_intent] ?? jdIntent.primary_intent}
+                {jdIntent.required_depth && (
+                  <span className="font-normal text-indigo-700">
+                    {" · "}{jdIntent.required_depth.replace("_", " ")} depth
+                  </span>
+                )}
+              </p>
+              {jdIntent.key_actions.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {jdIntent.key_actions.slice(0, 4).map((a) => (
+                    <span key={a} className="text-[10px] font-medium text-indigo-700 bg-indigo-100 rounded-full px-2 py-0.5">
+                      {a}
+                    </span>
+                  ))}
+                </div>
               )}
             </div>
           )}

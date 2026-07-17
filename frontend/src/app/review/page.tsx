@@ -199,6 +199,8 @@ export default function ReviewPage() {
           judgeScores={singleResult.judge_scores}
           skillBreakdown={singleResult.skill_breakdown}
           metaJudge={singleResult.meta_judge}
+          candidatePersona={singleResult.candidate_persona}
+          jdIntent={singleResult.jd_intent}
         />
       )}
 
@@ -222,6 +224,8 @@ export default function ReviewPage() {
                   judgeScores={r.judge_scores}
                   skillBreakdown={r.skill_breakdown}
                   metaJudge={r.meta_judge}
+                  candidatePersona={r.candidate_persona}
+                  jdIntent={r.jd_intent}
                 />
               );
             })()

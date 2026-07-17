@@ -21,6 +21,7 @@ from typing import Any
 
 from app.analysis.knowledge_graph import expand_entity
 from app.understanding.schemas import (
+    CandidatePersona,
     EducationInfo,
     ExperienceInfo,
     InferredConcept,
@@ -74,6 +75,14 @@ Use lowercase for all values.
     "seniority": "entry|mid|senior|lead|principal|null",
     "roles": ["software engineer", ...],
     "companies": ["google", ...]
+  },
+  "persona": {
+    "primary_role": "ai engineer" or null,
+    "secondary_roles": ["backend engineer", "ml researcher", ...],
+    "experience_level": "entry|mid|senior|lead|principal|null",
+    "core_domains": ["machine learning", "information retrieval", ...],
+    "strengths": ["research", "system design", "backend", ...],
+    "career_focus": ["applied ai", "developer tools", ...]
   },
   "soft_skills": ["teamwork", "leadership", ...],
   "achievements": ["best paper award", ...],
@@ -262,9 +271,22 @@ class AIExtractor:
             companies=exp_data.get("companies", []),
         )
 
+        # Parse persona
+        persona_data = data.get("persona") or {}
+        persona = CandidatePersona(
+            primary_role=persona_data.get("primary_role"),
+            secondary_roles=persona_data.get("secondary_roles", []),
+            experience_level=persona_data.get("experience_level"),
+            core_domains=persona_data.get("core_domains", []),
+            strengths=persona_data.get("strengths", []),
+            career_focus=persona_data.get("career_focus", []),
+            confidence=0.85 if persona_data.get("primary_role") else 0.5,
+        )
+
         return StructuredProfile(
             sections=sections,
             entities=entities,
+            persona=persona,
             education=education,
             experience=experience,
             soft_skills=data.get("soft_skills", []),
@@ -297,13 +319,102 @@ class AIExtractor:
         # Experience from parser
         experience = self._extract_experience_fallback(text)
 
+        # Infer persona from entities + sections
+        persona = self._infer_persona(entities, experience)
+
         return StructuredProfile(
             sections=sections,
             entities=entities,
+            persona=persona,
             education=education,
             experience=experience,
             soft_skills=self._extract_soft_skills(text),
             raw_text_hash=text_hash,
+        )
+
+    @staticmethod
+    def _infer_persona(entities: dict, experience: ExperienceInfo) -> CandidatePersona:
+        """Infer candidate persona from extracted entities + experience (fallback path)."""
+        all_entity_names = []
+        for ent_list in entities.values():
+            all_entity_names.extend(e.name.lower() for e in ent_list)
+        entity_set = set(all_entity_names)
+
+        DOMAIN_KEYWORDS = {
+            "machine learning": {"machine learning", "deep learning", "neural network", "pytorch", "tensorflow", "keras", "scikit-learn"},
+            "nlp": {"nlp", "natural language processing", "transformers", "bert", "gpt", "llm", "text classification", "ner"},
+            "computer vision": {"computer vision", "image classification", "object detection", "opencv", "yolo", "cnn"},
+            "backend": {"fastapi", "django", "flask", "spring", "node.js", "postgresql", "redis", "api"},
+            "frontend": {"react", "angular", "vue", "css", "javascript", "typescript", "html"},
+            "data engineering": {"spark", "kafka", "airflow", "etl", "pipeline", "big data", "hadoop"},
+            "devops": {"docker", "kubernetes", "terraform", "ci/cd", "aws", "gcp", "azure"},
+            "data science": {"data science", "analytics", "statistics", "data visualization", "sql", "r"},
+            "security": {"security", "penetration testing", "vulnerability", "oauth", "encryption"},
+            "mobile": {"android", "kotlin", "swift", "ios", "react native", "flutter"},
+        }
+
+        domain_scores = {}
+        for domain, keywords in DOMAIN_KEYWORDS.items():
+            matches = entity_set & keywords
+            if matches:
+                domain_scores[domain] = len(matches)
+        top_domains = sorted(domain_scores, key=domain_scores.get, reverse=True)
+
+        ROLE_MAP = {
+            ("machine learning", "nlp"): "AI Engineer",
+            ("machine learning", "computer vision"): "AI Engineer",
+            ("machine learning",): "ML Engineer",
+            ("nlp", "machine learning"): "NLP Engineer",
+            ("backend",): "Backend Engineer",
+            ("frontend",): "Frontend Engineer",
+            ("backend", "frontend"): "Full Stack Engineer",
+            ("data engineering",): "Data Engineer",
+            ("devops",): "DevOps Engineer",
+            ("data science",): "Data Scientist",
+            ("security",): "Security Engineer",
+            ("mobile",): "Mobile Developer",
+        }
+        primary_role = None
+        for key, role in ROLE_MAP.items():
+            if all(d in top_domains for d in key):
+                primary_role = role
+                break
+
+        primary_domains = set(k for k, v in ROLE_MAP.items() if v == primary_role)
+        primary_domain_flat = set()
+        for k in primary_domains:
+            primary_domain_flat.update(k)
+        secondary_roles = []
+        for d in top_domains[:3]:
+            if d not in primary_domain_flat:
+                for key, role in ROLE_MAP.items():
+                    if key == (d,) or (len(key) == 1 and key[0] == d):
+                        secondary_roles.append(role)
+                        break
+
+        exp_level = experience.seniority or "mid"
+        core_domains = [d.replace("_", " ").title() for d in top_domains[:4]]
+
+        if domain_scores:
+            max_score = max(domain_scores.values())
+            strengths = [
+                d.replace("_", " ").title()
+                for d, s in domain_scores.items()
+                if s >= max_score * 0.7
+            ][:4]
+        else:
+            strengths = []
+
+        confidence = min(0.5 + len(strengths) * 0.1, 0.85)
+
+        return CandidatePersona(
+            primary_role=primary_role,
+            secondary_roles=secondary_roles[:3],
+            experience_level=exp_level,
+            core_domains=core_domains[:4],
+            strengths=strengths,
+            career_focus=core_domains[:2],
+            confidence=round(confidence, 2),
         )
 
     def _detect_sections(self, text: str) -> list[SectionInfo]:

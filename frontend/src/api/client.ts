@@ -40,6 +40,25 @@ export interface MetaJudgeInfo {
   suggestion: string;
 }
 
+export interface CandidatePersonaInfo {
+  primary_role: string | null;
+  secondary_roles: string[];
+  experience_level: string | null;
+  core_domains: string[];
+  strengths: string[];
+  career_focus: string[];
+  confidence: number;
+}
+
+export interface JDIntentInfo {
+  primary_intent: string;
+  secondary_intents: string[];
+  required_depth: string | null;
+  key_actions: string[];
+  role_type: string | null;
+  confidence: number;
+}
+
 export interface AnalyzeResponse {
   score: number;
   matched_skills: string[];
@@ -49,6 +68,8 @@ export interface AnalyzeResponse {
   explanation: string;
   skill_breakdown: string[];
   meta_judge?: MetaJudgeInfo;
+  candidate_persona?: CandidatePersonaInfo;
+  jd_intent?: JDIntentInfo;
   judge_scores: {
     semantic: number;
     skills: number;
@@ -232,6 +253,8 @@ export interface BatchResultItem {
   explanation: string;
   skill_breakdown: string[];
   meta_judge?: MetaJudgeInfo;
+  candidate_persona?: CandidatePersonaInfo;
+  jd_intent?: JDIntentInfo;
   judge_scores?: {
     semantic: number;
     skills: number;

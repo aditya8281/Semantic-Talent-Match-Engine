@@ -13,6 +13,8 @@ from app.judges import (
     compute_meta_score,
 )
 from app.enrichment.enricher import ResumeEnricher
+from app.analysis.intent import IntentClassifier
+from app.analysis.tech_normalizer import normalize_skill_set
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -21,6 +23,7 @@ _encoder: TextEncoder | None = None
 _cross_encoder: CrossEncoderScorer | BatchedCEScorer | None = None
 _enricher: ResumeEnricher | None = None
 _extractor = None  # AIExtractor, set in init_analyze
+_intent_classifier = IntentClassifier()  # stateless, shared
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
@@ -70,6 +73,23 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
                 resume_profile.inferred_concepts = inferred
         except Exception as exc:
             logger.warning("AI understanding extraction failed: %s", exc)
+
+    # Classify JD intent
+    jd_intent = _intent_classifier.classify(job_description)
+
+    # Extract candidate persona from profile
+    candidate_persona = None
+    if resume_profile and resume_profile.persona:
+        p = resume_profile.persona
+        candidate_persona = {
+            "primary_role": p.primary_role,
+            "secondary_roles": p.secondary_roles,
+            "experience_level": p.experience_level,
+            "core_domains": p.core_domains,
+            "strengths": p.strengths,
+            "career_focus": p.career_focus,
+            "confidence": p.confidence,
+        }
 
     # ── Run all 5 judges (pass profile when available) ────────────
     sem = semantic_judge(job_description, resume_text, _encoder, _cross_encoder)
@@ -181,6 +201,8 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
             "base_score": meta["base_score"],
             "suggestion": meta["suggestion"],
         },
+        "candidate_persona": candidate_persona,
+        "jd_intent": jd_intent.to_dict(),
         "suggestions": _generate_suggestions(display_score, enriched, resume_enrichment),
         "explanation": " ".join(evidence_lines),
         "experience_years": exp_years,

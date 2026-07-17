@@ -178,6 +178,59 @@ class SectionInfo:
         return cls(**{k: d.get(k) for k in cls.__slots__})
 
 
+class CandidatePersona:
+    """
+    High-level persona classification of a candidate.
+
+    Describes who the candidate IS rather than what they know.
+    Used for role-level matching instead of skill-level matching.
+
+    Args:
+        primary_role: Best single role (e.g. "AI Engineer", "Backend Engineer")
+        secondary_roles: Other roles they could fill
+        experience_level: entry | mid | senior | lead | principal
+        core_domains: Main technical domains (ML, Backend, NLP, ...)
+        strengths: Strongest areas (Research, System Design, ...)
+        career_focus: Apparent focus areas (Applied AI, Dev Tools, ...)
+        confidence: Overall confidence in this persona (0-1)
+    """
+
+    __slots__ = (
+        "primary_role",
+        "secondary_roles",
+        "experience_level",
+        "core_domains",
+        "strengths",
+        "career_focus",
+        "confidence",
+    )
+
+    def __init__(
+        self,
+        primary_role: str | None = None,
+        secondary_roles: list[str] | None = None,
+        experience_level: str | None = None,
+        core_domains: list[str] | None = None,
+        strengths: list[str] | None = None,
+        career_focus: list[str] | None = None,
+        confidence: float = 0.5,
+    ):
+        self.primary_role = primary_role
+        self.secondary_roles = secondary_roles or []
+        self.experience_level = experience_level
+        self.core_domains = core_domains or []
+        self.strengths = strengths or []
+        self.career_focus = career_focus or []
+        self.confidence = confidence
+
+    def to_dict(self) -> dict:
+        return {s: getattr(self, s) for s in self.__slots__}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> CandidatePersona:
+        return cls(**{k: d.get(k) for k in cls.__slots__})
+
+
 class InferredConcept:
     """
     A concept inferred from specific entities in the resume.
@@ -214,6 +267,7 @@ class StructuredProfile:
         "sections",
         "entities",
         "inferred_concepts",
+        "persona",
         "education",
         "experience",
         "soft_skills",
@@ -229,6 +283,7 @@ class StructuredProfile:
         sections: list[SectionInfo] | None = None,
         entities: dict[str, list[TypedEntity]] | None = None,
         inferred_concepts: list[InferredConcept] | None = None,
+        persona: CandidatePersona | None = None,
         education: EducationInfo | None = None,
         experience: ExperienceInfo | None = None,
         soft_skills: list[str] | None = None,
@@ -241,6 +296,7 @@ class StructuredProfile:
         self.sections = sections or []
         self.entities = entities or {}
         self.inferred_concepts = inferred_concepts or []
+        self.persona = persona or CandidatePersona()
         self.education = education or EducationInfo()
         self.experience = experience or ExperienceInfo()
         self.soft_skills = soft_skills or []
@@ -277,6 +333,7 @@ class StructuredProfile:
                 for t, ent_list in self.entities.items()
             },
             "inferred_concepts": [c.to_dict() for c in self.inferred_concepts],
+            "persona": self.persona.to_dict(),
             "education": self.education.to_dict(),
             "experience": self.experience.to_dict(),
             "soft_skills": self.soft_skills,
@@ -298,6 +355,7 @@ class StructuredProfile:
             inferred_concepts=[
                 InferredConcept.from_dict(c) for c in d.get("inferred_concepts", [])
             ],
+            persona=CandidatePersona.from_dict(d.get("persona", {})),
             education=EducationInfo.from_dict(d.get("education", {})),
             experience=ExperienceInfo.from_dict(d.get("experience", {})),
             soft_skills=d.get("soft_skills", []),
