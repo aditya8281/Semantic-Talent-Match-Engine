@@ -202,9 +202,9 @@ export default function Home() {
             <button
               onClick={handleReRank}
               disabled={reRanking}
-              className="px-6 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+              className="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
             >
-              {reRanking ? "Re-ranking…" : "↻ Re-rank with transformer"}
+              {reRanking ? "Re-ranking…" : "↻ Re-rank"}
             </button>
           </div>
           <p className="mt-2 text-center text-xs text-gray-400">

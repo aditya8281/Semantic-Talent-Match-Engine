@@ -11,7 +11,13 @@ interface StatusCardProps {
 
 function StatusCard({ label, ok, detail }: StatusCardProps) {
   return (
-    <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+    <div
+      className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${
+        ok
+          ? "bg-green-50/60 border-green-200"
+          : "bg-red-50/60 border-red-200"
+      }`}
+    >
       <span
         className={`flex-shrink-0 w-3 h-3 rounded-full ${ok ? "bg-green-500" : "bg-red-500"}`}
         aria-hidden="true"
@@ -27,7 +33,13 @@ function StatusCard({ label, ok, detail }: StatusCardProps) {
 function CircuitState({ name, state }: { name: string; state: unknown }) {
   const closed = state === "closed";
   return (
-    <div className="flex items-center gap-3 bg-white rounded-xl border border-gray-200 shadow-sm p-4">
+    <div
+      className={`flex items-center gap-3 rounded-xl border p-4 transition-colors ${
+        closed
+          ? "bg-green-50/60 border-green-200"
+          : "bg-yellow-50 border-yellow-200"
+      }`}
+    >
       <span
         className={`flex-shrink-0 w-3 h-3 rounded-full ${closed ? "bg-green-500" : "bg-yellow-500"}`}
         aria-hidden="true"
@@ -75,7 +87,7 @@ export default function HealthPage() {
         <button
           onClick={load}
           disabled={loading}
-          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+          className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
         >
           {loading ? "Refreshing…" : "Refresh"}
         </button>
@@ -134,7 +146,7 @@ export default function HealthPage() {
           </div>
 
           {/* Status grid */}
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-3">
+          <h2 className="text-sm font-semibold text-gray-900 mb-3">
             Components
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
@@ -163,7 +175,7 @@ export default function HealthPage() {
           {/* Circuit breaker */}
           {data.circuit_breaker && Object.keys(data.circuit_breaker).length > 0 && (
             <>
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500 mb-3">
+              <h2 className="text-sm font-semibold text-gray-900 mb-3">
                 Circuit Breaker
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

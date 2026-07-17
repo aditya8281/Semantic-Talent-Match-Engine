@@ -79,11 +79,11 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
       )}
 
       {expanded && data && (
-        <div className="mt-2 p-3 bg-gray-50 rounded-lg border border-gray-100 text-sm text-gray-700">
+        <div className="mt-2 p-3 bg-blue-50/40 rounded-lg border border-blue-100 text-sm text-gray-700">
           <p className="leading-relaxed">{data.explanation}</p>
           {data.key_strengths.length > 0 && (
-            <div className="mt-2 pt-2 border-t border-gray-200">
-              <span className="text-xs font-semibold uppercase tracking-wider text-green-700">Strengths: </span>
+            <div className="mt-2 pt-2 border-t border-blue-100">
+              <span className="text-xs font-semibold text-green-700">Strengths: </span>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {data.key_strengths.map((s) => (
                   <span key={`s-${s}`} className="inline-block px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
@@ -95,7 +95,7 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
           )}
           {data.key_gaps.length > 0 && (
             <div className="mt-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-red-700">Gaps: </span>
+              <span className="text-xs font-semibold text-red-700">Gaps: </span>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {data.key_gaps.map((g) => (
                   <span key={`g-${g}`} className="inline-block px-2 py-0.5 text-xs font-medium bg-red-50 text-red-700 border border-red-200 rounded-full">

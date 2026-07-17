@@ -15,7 +15,7 @@ export default function NavBar() {
   return (
     <header className="border-b border-gray-200 bg-white">
       <div className="max-w-4xl mx-auto px-4 h-14 flex items-center gap-6">
-        <span className="text-sm font-bold text-gray-900 tracking-tight">
+        <span className="text-sm font-bold text-blue-600 tracking-tight">
           Talent Match
         </span>
         <nav className="flex gap-1" aria-label="Main navigation">

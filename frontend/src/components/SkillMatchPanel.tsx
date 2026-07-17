@@ -13,7 +13,7 @@ export default function SkillMatchPanel({ matched, gaps, related }: SkillMatchPa
       {/* Matched */}
       {matched.length > 0 && (
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-green-700 mb-1.5">
+          <h4 className="text-xs font-semibold text-green-700 mb-1.5">
             Matched Skills ({matched.length})
           </h4>
           <div className="flex flex-wrap gap-1.5">
@@ -32,7 +32,7 @@ export default function SkillMatchPanel({ matched, gaps, related }: SkillMatchPa
       {/* Related / synergistic */}
       {related && related.length > 0 && (
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-teal-700 mb-1.5">
+          <h4 className="text-xs font-semibold text-teal-700 mb-1.5">
             Related Skills ({related.length})
           </h4>
           <div className="flex flex-wrap gap-1.5">
@@ -51,7 +51,7 @@ export default function SkillMatchPanel({ matched, gaps, related }: SkillMatchPa
       {/* Gaps */}
       {gaps.length > 0 && (
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-red-700 mb-1.5">
+          <h4 className="text-xs font-semibold text-red-700 mb-1.5">
             Missing Skills ({gaps.length})
           </h4>
           <div className="flex flex-wrap gap-1.5">

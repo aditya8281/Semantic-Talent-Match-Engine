@@ -7,7 +7,7 @@ export default function SuggestionList({ suggestions }: SuggestionListProps) {
 
   return (
     <div>
-      <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-700 mb-2">
+      <h4 className="text-sm font-semibold text-gray-700 mb-2">
         Suggestions
       </h4>
       <ul className="space-y-2">
