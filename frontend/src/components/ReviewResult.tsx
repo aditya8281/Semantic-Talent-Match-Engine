@@ -51,9 +51,9 @@ export default function ReviewResult({
           <p className="text-sm text-gray-700 leading-relaxed">{explanation}</p>
 
           {/* Metadata chips */}
-          {(experienceYears || educationLevel) && (
+          {(experienceYears !== null || educationLevel) && (
             <div className="flex flex-wrap gap-2">
-              {experienceYears && (
+              {experienceYears !== null && (
                 <InfoChip icon={<ClockIcon className="w-3.5 h-3.5" />} label={`${experienceYears} years experience`} />
               )}
               {educationLevel && (

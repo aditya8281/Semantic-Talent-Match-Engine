@@ -29,12 +29,13 @@ export default function SearchBar({ onSearch, loading }: SearchBarProps) {
         placeholder="Paste a job description here to find matching candidates..."
         className="w-full h-32 p-3 border border-gray-300 rounded-xl resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-shadow hover:shadow-sm"
         disabled={loading}
+        maxLength={5000}
       />
       <div className="flex items-center justify-between mt-2">
         <span className="text-xs text-gray-400">
           {text.length < 10
             ? "Min 10 characters"
-            : `${text.length} chars`}
+            : `${text.length} / 5000`}
         </span>
         <button
           type="submit"

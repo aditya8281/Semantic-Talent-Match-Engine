@@ -137,10 +137,11 @@ export default function ReviewPage() {
             placeholder="Paste the job description here..."
             className="w-full h-32 p-3 border border-gray-300 rounded-lg resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
             disabled={loading}
+            maxLength={5000}
           />
           <div className="flex items-center justify-between mt-2">
             <span className="text-xs text-gray-400">
-              {jdText.length < 10 ? "Min 10 characters" : `${jdText.length} chars`}
+              {jdText.length < 10 ? "Min 10 characters" : `${jdText.length} / 5000`}
             </span>
           </div>
         </div>

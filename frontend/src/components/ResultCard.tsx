@@ -10,7 +10,7 @@ interface ResultCardProps {
 
 function SkillBadge({ name }: { name: string }) {
   return (
-    <span className="inline-block px-2 py-0.5 text-xs font-medium bg-blue-50 text-blue-700 rounded-full whitespace-nowrap">
+    <span className="inline-block px-2 py-0.5 text-xs font-medium bg-blue-50 text-blue-700 rounded-full max-w-[180px] truncate" title={name}>
       {name}
     </span>
   );
@@ -39,7 +39,7 @@ export default function ResultCard({ result, jobDescription, index = 0 }: Result
             {result.category}
           </span>
         </div>
-        {result.experience_years && (
+        {result.experience_years != null && (
           <span className="text-xs text-gray-400 whitespace-nowrap">
             {result.experience_years}y exp
           </span>
