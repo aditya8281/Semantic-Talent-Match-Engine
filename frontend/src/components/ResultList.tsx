@@ -16,7 +16,7 @@ export default function ResultList({ results, jobDescription, latencyMs }: Resul
         <h2 className="text-lg font-semibold text-gray-800">
           Results ({results.length})
         </h2>
-        <span className="text-xs text-gray-400">{latencyMs.toFixed(0)} ms</span>
+        <span className="text-xs tabular-nums text-gray-400">{latencyMs.toFixed(0)} ms</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {results.map((r, i) => (

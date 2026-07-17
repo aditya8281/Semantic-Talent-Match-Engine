@@ -82,7 +82,7 @@ export default function HealthPage() {
       <div className="flex items-center justify-between mb-10">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 text-balance">System Health</h1>
-          <p className="text-sm text-gray-500 mt-1">Backend service status and model availability</p>
+          <p className="text-base text-gray-500 mt-1 [text-wrap:pretty]">Backend service status and model availability</p>
         </div>
         <button
           onClick={load}

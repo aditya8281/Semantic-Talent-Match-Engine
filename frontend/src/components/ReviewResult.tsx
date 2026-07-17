@@ -1,8 +1,18 @@
 import CompatibilityGauge from "./CompatibilityGauge";
 import SkillMatchPanel from "./SkillMatchPanel";
 import SuggestionList from "./SuggestionList";
+import ArchetypeBadge from "./ArchetypeBadge";
 import { ClockIcon, GraduationIcon } from "./Icons";
 import type { ReactNode } from "react";
+import type { MetaJudgeInfo } from "@/api/client";
+
+interface JudgeScores {
+  semantic: number;
+  skills: number;
+  experience: number;
+  education: number;
+  projects: number;
+}
 
 interface ReviewResultProps {
   score: number;
@@ -13,6 +23,9 @@ interface ReviewResultProps {
   explanation: string;
   experienceYears: number | null;
   educationLevel: string | null;
+  judgeScores?: JudgeScores;
+  skillBreakdown?: string[];
+  metaJudge?: MetaJudgeInfo;
 }
 
 function InfoChip({ icon, label }: { icon: ReactNode; label: string }) {
@@ -33,7 +46,17 @@ export default function ReviewResult({
   explanation,
   experienceYears,
   educationLevel,
+  judgeScores,
+  skillBreakdown,
+  metaJudge,
 }: ReviewResultProps) {
+  const judgeLabels: [keyof JudgeScores, string][] = [
+    ["semantic", "Semantic"],
+    ["skills", "Skills"],
+    ["experience", "Experience"],
+    ["education", "Education"],
+    ["projects", "Projects"],
+  ];
   return (
     <div className="mt-8 animate-fadeIn">
       <h2 className="text-lg font-semibold text-gray-800 mb-4">
@@ -41,9 +64,12 @@ export default function ReviewResult({
       </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Score gauge */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex items-center justify-center">
+        {/* Score gauge + archetype */}
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex flex-col items-center justify-center gap-3">
           <CompatibilityGauge score={score} />
+          {metaJudge && (
+            <ArchetypeBadge archetype={metaJudge.archetype} confidence={metaJudge.confidence} />
+          )}
         </div>
 
         {/* Explanation + metadata */}
@@ -67,6 +93,44 @@ export default function ReviewResult({
             related={relatedSkills}
             gaps={gaps}
           />
+
+          {/* Judge scores */}
+          {judgeScores && (
+            <div>
+              <h4 className="text-xs font-semibold text-gray-700 mb-2">Judge Scores</h4>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {judgeLabels.map(([key, label]) => {
+                  const v = judgeScores[key];
+                  return (
+                    <div key={key} className="flex flex-col items-center gap-0.5">
+                      <span className="text-xs text-gray-500">{label}</span>
+                      <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-blue-500 transition-all"
+                          style={{ width: `${Math.round(v * 100)}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-medium text-gray-700">{Math.round(v * 100)}%</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Skill breakdown */}
+          {skillBreakdown && skillBreakdown.length > 0 && (
+            <details className="group">
+              <summary className="text-xs font-semibold text-gray-600 cursor-pointer hover:text-gray-800 select-none">
+                Skill Evidence ({skillBreakdown.length})
+              </summary>
+              <ul className="mt-2 space-y-1">
+                {skillBreakdown.map((ev, i) => (
+                  <li key={i} className="text-xs text-gray-600 leading-relaxed pl-2 border-l-2 border-gray-200">{ev}</li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
       </div>
 

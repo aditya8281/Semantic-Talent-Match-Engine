@@ -2,6 +2,7 @@ import type { BatchResultItem } from "@/api/client";
 import CompatibilityGauge from "./CompatibilityGauge";
 import SkillMatchPanel from "./SkillMatchPanel";
 import SuggestionList from "./SuggestionList";
+import ArchetypeBadge from "./ArchetypeBadge";
 
 interface BatchResultListProps {
   results: BatchResultItem[];
@@ -21,6 +22,14 @@ function ExperienceBadge({ years, level }: { years: number | null; level: string
 }
 
 function ResultCard({ item }: { item: BatchResultItem }) {
+  const judgeLabels: [string, string][] = [
+    ["semantic", "Sem"],
+    ["skills", "Skil"],
+    ["experience", "Exp"],
+    ["education", "Edu"],
+    ["projects", "Proj"],
+  ];
+
   return (
     <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
       <div className="flex items-start gap-6">
@@ -37,15 +46,52 @@ function ResultCard({ item }: { item: BatchResultItem }) {
                 #{item.rank} &mdash; {item.filename}
               </h3>
               <ExperienceBadge years={item.experience_years} level={item.education_level} />
+              {item.meta_judge && (
+                <ArchetypeBadge archetype={item.meta_judge.archetype} confidence={item.meta_judge.confidence} />
+              )}
             </div>
             <p className="text-xs text-gray-500 mt-0.5">{item.explanation}</p>
           </div>
+
+          {/* Judge scores mini-bars */}
+          {item.judge_scores && (
+            <div className="flex gap-2.5 flex-wrap">
+              {judgeLabels.map(([key, label]) => {
+                const v = item.judge_scores![key as keyof typeof item.judge_scores];
+                if (v == null) return null;
+                return (
+                  <div key={key} className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-medium text-gray-500 w-6 text-right">{label}</span>
+                    <div className="w-12 bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                      <div className="h-full rounded-full bg-blue-400 transition-all" style={{ width: `${Math.round(v * 100)}%` }} />
+                    </div>
+                    <span className="text-[10px] text-gray-600 w-5">{Math.round(v * 100)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           <SkillMatchPanel
             matched={item.matched_skills}
             related={item.related_skills}
             gaps={item.gaps}
           />
           <SuggestionList suggestions={item.suggestions} />
+
+          {/* Skill breakdown */}
+          {item.skill_breakdown && item.skill_breakdown.length > 0 && (
+            <details className="group mt-1">
+              <summary className="text-[11px] font-medium text-gray-500 cursor-pointer hover:text-gray-700 select-none">
+                Skill Details ({item.skill_breakdown.length})
+              </summary>
+              <ul className="mt-1.5 space-y-0.5">
+                {item.skill_breakdown.map((ev, i) => (
+                  <li key={i} className="text-[11px] text-gray-500 leading-relaxed pl-2 border-l-2 border-gray-200">{ev}</li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
       </div>
     </div>

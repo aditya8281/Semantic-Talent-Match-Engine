@@ -15,7 +15,7 @@ This enables pre-filtering and score boosting in the retrieval/ranking stages.
 import re
 import logging
 
-from app.analysis.skill_matcher import SkillMatcher
+from app.enrichment.enricher import ResumeEnricher
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +93,7 @@ class JDAnalyzer:
         seniority = JDAnalyzer._extract_seniority(lower)
         required_years = JDAnalyzer._extract_experience_years(lower)
 
-        all_skills = SkillMatcher._extract_skills(jd_text)
+        all_skills = ResumeEnricher.enrich_jd(jd_text).get("skills", [])
         required_skills = JDAnalyzer._split_required_preferred(lower, all_skills)
         preferred_skills = required_skills.get("preferred", [])
         required_skills_list = required_skills.get("required", all_skills)

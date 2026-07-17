@@ -1,37 +1,52 @@
 """
-ResumeRanker: enhanced composite scoring for candidate reranking.
+ResumeRanker: composite scoring via five independent judges.
 
-Composite score components:
-  - Cross-encoder similarity (0.40)
-  - Skill match ratio with required/preferred weighting (0.25)
-  - Category alignment (0.15)
-  - Experience years vs JD requirements (0.10)
-  - Seniority level match (0.10)
+Replaces the old regex-based skill matching + hand-crafted weight formula
+with a multi-judge system that mimics recruiter evaluation:
 
-Uses JD analysis signals from the retriever to differentiate between
-required and preferred skills, and to score level/domain fit.
+  Judge 1 — Semantic Similarity (40%) — whole-document embedding + CE
+  Judge 2 — Skills via Ontology (25%)   — hierarchical skill coverage
+  Judge 3 — Experience Relevance (15%)  — research, action verbs, domain alignment
+  Judge 4 — Education (10%)            — degree level, tier-1 detection
+  Judge 5 — Project Relevance (10%)    — project domain vs JD domain
+
+Each judge returns score + evidence. The composite is a weighted sum.
 """
 
 import logging
-import re
-from typing import Optional
+from typing import Any
 
-from app.reranking.cross_encoder import CrossEncoderScorer
-from app.reranking.batched_ce import BatchedCEScorer
-from app.analysis.skill_matcher import SkillMatcher
+from app.judges import (
+    semantic_judge,
+    skill_judge,
+    experience_judge,
+    education_judge,
+    project_judge,
+    composite_score,
+    collect_evidence,
+)
+from app.enrichment.enricher import ResumeEnricher
+from app.models.database import get_db
 
 logger = logging.getLogger(__name__)
 
 
-# Seniority levels ordered by seniority (for scoring proximity)
+# ── Pre-computed seniority map (infer, not hardcoded) ──────────────
 SENIORITY_ORDER = ["entry", "mid", "senior", "principal"]
 
 
 class ResumeRanker:
-    """Rerank candidates using cross-encoder + skill + context composite."""
+    """Rerank candidates using five-judge composite scoring."""
 
-    def __init__(self, scorer: CrossEncoderScorer | BatchedCEScorer):
+    def __init__(self, scorer=None, encoder=None):
+        """
+        Args:
+            scorer: BatchedCEScorer or CrossEncoderScorer instance.
+            encoder: TextEncoder instance (for semantic judge).
+        """
         self.scorer = scorer
+        self.encoder = encoder
+        self._enricher = ResumeEnricher()
 
     def rerank(
         self,
@@ -40,120 +55,67 @@ class ResumeRanker:
         top_k: int = 10,
     ) -> list[dict]:
         """
-        Score all (JD, resume) pairs with enhanced composite, sort, return top_k.
+        Score all candidates with five judges, sort, return top_k.
 
-        Each candidate dict may include '_jd_analysis' from the retriever
-        for context-aware scoring.
+        Each candidate dict from the retriever includes:
+            resume_id, category, skills, education, experience,
+            cleaned_text, _jd_analysis
 
-        Args:
-            job_description: Raw job description text.
-            candidates: List of candidate dicts from retriever.
-            top_k: Max results to return.
-
-        Returns:
-            Sorted list of candidate dicts with 'score', 'rank', and debug fields.
+        Returns sorted candidates with 'score', 'rank', and optional
+        '_judge_details' for internal use.
         """
         if not candidates:
             return []
 
-        # Extract JD analysis from first candidate (all share the same source)
+        # Enrich JD once (shared across all candidates)
+        jd_enrichment = ResumeEnricher.enrich_jd(job_description, self._enricher)
+
+        # Parse JD for education/experience signals
         jd_analysis = candidates[0].get("_jd_analysis", {}) if candidates else {}
-        target_cat = jd_analysis.get("target_category")
-        jd_seniority = jd_analysis.get("seniority", "mid")
-        jd_required_years = jd_analysis.get("required_years")
-        jd_required_skills = set(s.lower() for s in jd_analysis.get("required_skills", []))
-        jd_preferred_skills = set(s.lower() for s in jd_analysis.get("preferred_skills", []))
 
-        # Full skill set from JD
-        jd_skills_all = set(
-            s.lower()
-            for s in SkillMatcher._extract_skills(job_description)
-        )
-
-        # If JD analysis didn't split skills, derive required from all
-        if not jd_required_skills and jd_skills_all:
-            jd_required_skills = jd_skills_all
-
-        # Cross-encoder scores for all pairs
-        pairs = [(job_description, c["cleaned_text"]) for c in candidates]
-        ce_scores = self.scorer.score_pairs(pairs)
-
-        # Graceful degradation: if CE returns all zeros (circuit breaker open
-        # or model failure), redistribute CE weight across other components.
-        using_fallback = all(s < 0.001 for s in ce_scores) and len(ce_scores) > 0
-        if using_fallback:
-            logger.warning("CE scores all near-zero — using fallback scoring (skill+category+exp)")
-
-        for c, ce_score in zip(candidates, ce_scores):
+        for c in candidates:
             resume_text = c.get("cleaned_text", "")
-            resume_skills = SkillMatcher._extract_skills(resume_text)
-            resume_set = set(s.lower() for s in resume_skills)
-            cat = (c.get("category") or "").upper()
+            resume_id = c.get("resume_id", "")
 
-            # --- Skill match (weighted: required 2× preferred) ---
-            required_matched = sum(1 for s in jd_required_skills if s in resume_set)
-            preferred_matched = sum(1 for s in jd_preferred_skills if s in resume_set)
-            required_total = max(len(jd_required_skills), 1)
-            preferred_total = max(len(jd_preferred_skills), 1)
+            # Load or compute enrichment for this resume
+            db = get_db()
+            enrichment = ResumeEnricher.load_from_db(db, resume_id)
+            if enrichment is None:
+                # Enrich on the fly if not pre-computed
+                enrichment = self._enricher.enrich(resume_text)
+                ResumeEnricher.merge_into_db(db, resume_id, enrichment)
 
-            # Required skills get double weight
-            required_score = required_matched / required_total
-            preferred_score = preferred_matched / preferred_total if preferred_total > 1 else 0.5
-            skill_composite = 0.67 * required_score + 0.33 * preferred_score
+            # Simple resume parsing (inline — matches what parser.py does)
+            parsed = self._quick_parse(resume_text, c)
 
-            # --- Category alignment ---
-            cat_score = 1.0 if target_cat and cat == target_cat else 0.0
-            if not target_cat:
-                cat_score = 0.5  # neutral if JD didn't match a category
+            # ── Run all 5 judges ───────────────────────────────────
+            sem = semantic_judge(job_description, resume_text, self.encoder, self.scorer)
+            skl = skill_judge(jd_enrichment, enrichment)
+            exp = experience_judge(jd_enrichment, resume_text, parsed)
+            edu = education_judge(job_description, parsed)
+            proj = project_judge(jd_enrichment, resume_text, parsed)
 
-            # --- Experience years ---
-            exp_years = self._extract_experience_years(resume_text)
-            if jd_required_years and exp_years:
-                # Score: how well candidate meets the requirement
-                exp_ratio = exp_years / max(jd_required_years, 1)
-                exp_score = min(exp_ratio, 2.0) / 2.0  # capped at 2x (score=1.0)
-            elif exp_years:
-                # No explicit JD requirement — normalize against 15yr ceiling
-                exp_score = min(exp_years / 15.0, 1.0)
-            else:
-                exp_score = 0.3  # unknown
+            judge_results = [sem, skl, exp, edu, proj]
 
-            # --- Seniority alignment ---
-            # Infer candidate seniority from experience years
-            cand_seniority = self._infer_seniority(exp_years) if exp_years else "mid"
-            seniority_score = self._seniority_match_score(jd_seniority, cand_seniority)
+            # Compute composite
+            final_score, enriched = composite_score(judge_results)
 
-            # --- Composite (with graceful CE fallback) ---
-            if using_fallback:
-                # CE is down — redistribute its weight across remaining factors
-                composite = (
-                    0.35 * skill_composite
-                    + 0.25 * cat_score
-                    + 0.20 * exp_score
-                    + 0.20 * seniority_score
-                )
-            else:
-                composite = (
-                    0.40 * ce_score
-                    + 0.25 * skill_composite
-                    + 0.15 * cat_score
-                    + 0.10 * exp_score
-                    + 0.10 * seniority_score
-                )
+            # Collect evidence for explanation
+            evidence = collect_evidence(enriched, resume_text)
 
-            c["score"] = round(composite, 4)
-            c["_ce_score"] = round(ce_score, 4)
-            c["_skill_composite"] = round(skill_composite, 4)
-            c["_exp_score"] = round(exp_score, 4)
-            c["_seniority_score"] = round(seniority_score, 4)
-            c["experience_years"] = exp_years
+            c["score"] = final_score
+            c["_judge_details"] = enriched
+            c["_evidence"] = evidence
+            c["_jd_enrichment"] = jd_enrichment
+            c["experience_years"] = parsed.get("experience_years")
 
+        # Sort by composite score descending
         candidates.sort(key=lambda x: x["score"], reverse=True)
 
         for i, c in enumerate(candidates[:top_k]):
             c["rank"] = i + 1
 
-        # Strip internal debug fields before returning
+        # Strip internal fields before returning
         result = []
         for c in candidates[:top_k]:
             clean = {k: v for k, v in c.items() if not k.startswith("_")}
@@ -162,42 +124,41 @@ class ResumeRanker:
         return result
 
     @staticmethod
-    def _extract_experience_years(text: str) -> Optional[float]:
-        """Lightweight experience extraction from resume text."""
-        patterns = [
+    def _quick_parse(resume_text: str, candidate: dict) -> dict:
+        """Lightweight parse — extracts experience years, education level, sections."""
+        result: dict[str, Any] = {"sections": {}, "experience_years": None, "education": None}
+
+        # Use the candidate's structured fields if available
+        edu = candidate.get("education", "")
+        exp = candidate.get("experience", "")
+        skills = candidate.get("skills", "")
+
+        result["education"] = edu
+        result["sections"]["education"] = edu
+        result["sections"]["experience"] = exp
+        result["sections"]["skills"] = skills
+
+        # Extract experience years
+        import re
+        exp_patterns = [
             r"(\d+)\s*\+\s*years?\s+of\s+experience",
             r"(\d+)\s*years?\s+of\s+experience",
             r"(\d+)\s*\+\s*years?\s+experience",
-            r"(\d+)\s*years?\s+experience",
         ]
-        for pat in patterns:
-            matches = re.findall(pat, text, re.IGNORECASE)
+        for pat in exp_patterns:
+            matches = re.findall(pat, resume_text, re.IGNORECASE)
             if matches:
-                return float(max(int(m) for m in matches))
+                result["experience_years"] = float(max(int(m) for m in matches))
+                break
 
-        from app.analysis.parser import ResumeParser
-        parsed = ResumeParser.parse(text)
-        return parsed.get("experience_years")
+        # Try project section extraction
+        import re as re2
+        proj_match = re2.search(
+            r"(?:projects?|side\s*projects?|open\s+source)[:\n]+(.+?)(?:\n\n|\n(?:education|experience|skills)\b)",
+            resume_text,
+            re2.IGNORECASE | re2.DOTALL,
+        )
+        if proj_match:
+            result["sections"]["projects"] = proj_match.group(1)
 
-    @staticmethod
-    def _infer_seniority(exp_years: float) -> str:
-        """Infer seniority level from experience years."""
-        if exp_years >= 10:
-            return "principal"
-        elif exp_years >= 5:
-            return "senior"
-        elif exp_years >= 2:
-            return "mid"
-        return "entry"
-
-    @staticmethod
-    def _seniority_match_score(jd_level: str, cand_level: str) -> float:
-        """
-        Score seniority alignment.
-
-        Exact match = 1.0, 1-off = 0.6, 2-off = 0.3, 3-off = 0.1.
-        """
-        if jd_level not in SENIORITY_ORDER or cand_level not in SENIORITY_ORDER:
-            return 0.5
-        diff = abs(SENIORITY_ORDER.index(jd_level) - SENIORITY_ORDER.index(cand_level))
-        return {0: 1.0, 1: 0.6, 2: 0.3, 3: 0.1}.get(diff, 0.5)
+        return result

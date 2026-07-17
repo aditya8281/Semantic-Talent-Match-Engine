@@ -84,7 +84,7 @@ export default function ReviewPage() {
       {/* Header */}
       <header className="mb-10">
         <h1 className="text-2xl font-bold text-gray-900 text-balance">Resume Analysis</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-base text-gray-500 mt-1 [text-wrap:pretty]">
           Upload resumes (PDF) and a job description. Get ranked compatibility scores,
           skill gap analysis, and improvement suggestions.
         </p>
@@ -135,7 +135,7 @@ export default function ReviewPage() {
             value={jdText}
             onChange={(e) => setJdText(e.target.value)}
             placeholder="Paste the job description here..."
-            className="w-full h-32 p-3 border border-gray-300 rounded-lg resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            className="w-full h-32 p-3 border border-gray-300 rounded-lg resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-500"
             disabled={loading}
             maxLength={5000}
           />
@@ -196,6 +196,9 @@ export default function ReviewPage() {
           explanation={singleResult.explanation}
           experienceYears={singleResult.experience_years ?? null}
           educationLevel={singleResult.education_level ?? null}
+          judgeScores={singleResult.judge_scores}
+          skillBreakdown={singleResult.skill_breakdown}
+          metaJudge={singleResult.meta_judge}
         />
       )}
 
@@ -216,6 +219,9 @@ export default function ReviewPage() {
                   explanation={r.explanation}
                   experienceYears={r.experience_years ?? null}
                   educationLevel={r.education_level ?? null}
+                  judgeScores={r.judge_scores}
+                  skillBreakdown={r.skill_breakdown}
+                  metaJudge={r.meta_judge}
                 />
               );
             })()
@@ -248,7 +254,7 @@ export default function ReviewPage() {
           <h3 className="text-lg font-semibold text-gray-700 mb-2">
             {mode === "single" ? "Analyze one resume" : "Ready to analyze"}
           </h3>
-          <p className="text-sm text-gray-500 max-w-md mx-auto">
+          <p className="text-base text-gray-500 max-w-md mx-auto [text-wrap:pretty]">
             Upload one or more PDF resumes, paste a job description, and click analyze
             to get compatibility scores and detailed skill gap analysis.
           </p>

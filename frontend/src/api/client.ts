@@ -32,6 +32,14 @@ export interface SearchResponse {
   latency_ms: number;
 }
 
+export interface MetaJudgeInfo {
+  archetype: string;
+  archetype_description: string;
+  confidence: number;
+  base_score: number;
+  suggestion: string;
+}
+
 export interface AnalyzeResponse {
   score: number;
   matched_skills: string[];
@@ -39,6 +47,15 @@ export interface AnalyzeResponse {
   gaps: string[];
   suggestions: string[];
   explanation: string;
+  skill_breakdown: string[];
+  meta_judge?: MetaJudgeInfo;
+  judge_scores: {
+    semantic: number;
+    skills: number;
+    experience: number;
+    education: number;
+    projects: number;
+  };
   experience_years: number | null;
   education_level: string | null;
   has_degree: boolean | null;
@@ -213,6 +230,15 @@ export interface BatchResultItem {
   gaps: string[];
   suggestions: string[];
   explanation: string;
+  skill_breakdown: string[];
+  meta_judge?: MetaJudgeInfo;
+  judge_scores?: {
+    semantic: number;
+    skills: number;
+    experience: number;
+    education: number;
+    projects: number;
+  };
   experience_years: number | null;
   education_level: string | null;
   has_degree: boolean | null;

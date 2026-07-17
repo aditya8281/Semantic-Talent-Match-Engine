@@ -32,6 +32,7 @@ from app.reranking.cross_encoder import CrossEncoderScorer
 from app.reranking.batched_ce import BatchedCEScorer
 from app.reranking.ranker import ResumeRanker
 from app.explanation.local_llm import LocalLLMExplainer
+from app.enrichment.enricher import ResumeEnricher, enrich_all_resumes
 from app.api import health, search, rank, explain, analyze as analyze_api
 from app.api.rate_limiter import RateLimiterMiddleware
 from app.cleanup import release_thread_resources
@@ -112,19 +113,64 @@ async def lifespan(app: FastAPI):
         rrf_k=60,
     )
 
-    # 6. Wire up ranker
-    ranker = ResumeRanker(scorer)
+    # 6. Wire up ranker (encoder + scorer passed for judges)
+    ranker = ResumeRanker(scorer, encoder)
 
     # 7. Optional: lazy-load local LLM
     if settings.use_local_llm:
         llm = LocalLLMExplainer(settings.llm_model)
         # Note: LLM loaded on first /explain call, not at startup
 
-    # 8. Init API modules
+    # 8. Enrich all resumes at startup
+    logger.info("Enriching resumes…")
+    try:
+        db = get_db()
+        enricher = ResumeEnricher(llm if llm and llm.is_loaded else None)
+        enriched_count = enrich_all_resumes(db, enricher)
+        if enriched_count > 0:
+            logger.info("Enriched %d new resumes", enriched_count)
+        else:
+            logger.info("All resumes already enriched")
+    except Exception as exc:
+        logger.warning("Resume enrichment skipped: %s", exc)
+
+    # 8b. AI Understanding: extract structured profiles for all resumes
+    logger.info("Running AI Understanding layer…")
+    try:
+        from app.understanding.extractor import AIExtractor
+        from app.understanding.storage import save_profile, load_profile
+        ai = AIExtractor(llm=llm if llm and llm.is_loaded else None)
+        db = get_db()
+        rows = db.execute(
+            "SELECT id, cleaned_text FROM resumes WHERE cleaned_text IS NOT NULL AND cleaned_text != ''"
+        ).fetchall()
+        extracted_count = 0
+        for row in rows:
+            existing = load_profile(db, row["id"])
+            if existing is not None:
+                continue
+            try:
+                profile = ai.extract(row["cleaned_text"])
+                if profile.get_all_entity_names():
+                    # Run KG inference
+                    from app.analysis.knowledge_graph import infer_concepts
+                    profile.inferred_concepts = infer_concepts(profile.get_all_entity_names())
+                save_profile(db, row["id"], profile)
+                extracted_count += 1
+            except Exception as e:
+                logger.warning("AI extraction failed for %s: %s", row["id"], e)
+        if extracted_count > 0:
+            logger.info("AI extracted %d new profiles", extracted_count)
+        else:
+            logger.info("All profiles already cached")
+    except Exception as exc:
+        logger.warning("AI Understanding layer init skipped: %s", exc)
+
+    # 9. Init API modules
     health.init_health(index, llm, scorer)
     search.init_search(retriever, ranker)
     rank.init_rank(ranker)
-    analyze_api.init_analyze(encoder, scorer)
+    analyze_api.init_analyze(encoder, scorer, llm=llm if llm and llm.is_loaded else None)
     explain.init_explain(llm)
 
     # 9. Warmup: prime SentenceTransformer and CrossEncoder so first user

@@ -26,7 +26,7 @@ export default function MatchScore({ score }: MatchScoreProps) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className={`text-sm font-bold ${textColor}`} aria-hidden="true">
+      <span className={`text-sm font-bold tabular-nums ${textColor}`} aria-hidden="true">
         {pct}%
       </span>
       <span className="sr-only">{label} — {pct}% match</span>

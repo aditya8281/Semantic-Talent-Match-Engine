@@ -27,7 +27,7 @@ export default function SearchBar({ onSearch, loading }: SearchBarProps) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Paste a job description here to find matching candidates..."
-        className="w-full h-32 p-3 border border-gray-300 rounded-xl resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-shadow hover:shadow-sm"
+        className="w-full h-32 p-3 border border-gray-300 rounded-xl resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-500 transition-shadow hover:shadow-sm"
         disabled={loading}
         maxLength={5000}
       />

@@ -14,7 +14,7 @@ function EmptyState() {
         <SearchIcon className="w-8 h-8 text-blue-400" />
       </div>
       <h3 className="text-lg font-semibold text-gray-700 mb-2">Find the best talent</h3>
-      <p className="text-sm text-gray-500 max-w-md mx-auto">
+      <p className="text-base text-gray-500 max-w-md mx-auto [text-wrap:pretty]">
         Paste a job description above to search through candidates. Results include
         compatibility scores, skill matches, and detailed explanations.
       </p>
@@ -137,7 +137,7 @@ export default function Home() {
       {/* Header */}
       <header className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900 text-balance">Semantic Talent Match</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-base text-gray-500 mt-1 [text-wrap:pretty]">
           AI-powered resume matching &mdash; paste a job description to find the best candidates
         </p>
       </header>
@@ -171,7 +171,7 @@ export default function Home() {
             <SearchIcon className="w-8 h-8 text-gray-400" />
           </div>
           <h3 className="text-lg font-semibold text-gray-700 mb-2">No matching candidates found</h3>
-          <p className="text-sm text-gray-500 max-w-md mx-auto mb-4">
+          <p className="text-base text-gray-500 max-w-md mx-auto mb-4 [text-wrap:pretty]">
             The search found no resumes that match your job description. Try broadening your search with more general terms or different keywords.
           </p>
           <button

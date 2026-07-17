@@ -149,6 +149,14 @@ def _init_schema(conn: sqlite3.Connection) -> None:
             text TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS enriched_resumes (
+            resume_id TEXT PRIMARY KEY,
+            skills_json TEXT NOT NULL DEFAULT '[]',
+            concepts_json TEXT NOT NULL DEFAULT '[]',
+            domains_json TEXT NOT NULL DEFAULT '[]',
+            enriched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
         CREATE TABLE IF NOT EXISTS evaluations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             job_id TEXT NOT NULL,
@@ -160,6 +168,20 @@ def _init_schema(conn: sqlite3.Connection) -> None:
             precision_at_5 REAL,
             recall_at_5 REAL,
             evaluated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS candidate_profiles (
+            resume_id TEXT PRIMARY KEY,
+            profile_json TEXT NOT NULL,
+            extracted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            extraction_version TEXT NOT NULL DEFAULT 'v2'
+        );
+
+        CREATE TABLE IF NOT EXISTS jd_profiles (
+            jd_text_hash TEXT PRIMARY KEY,
+            profile_json TEXT NOT NULL,
+            extracted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            extraction_version TEXT NOT NULL DEFAULT 'v2'
         );
     """)
     conn.commit()

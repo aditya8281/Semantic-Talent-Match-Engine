@@ -1,21 +1,26 @@
 import logging
 
-import numpy as np
 from fastapi import APIRouter, HTTPException, File, Form, UploadFile
 
 from app.embedding.encoder import TextEncoder
 from app.reranking.cross_encoder import CrossEncoderScorer
 from app.reranking.batched_ce import BatchedCEScorer
-from app.data.cleaner import TextCleaner
 from app.analysis.pdf_extractor import PdfExtractor
 from app.analysis.parser import ResumeParser
-from app.analysis.skill_matcher import SkillMatcher, SuggestionGenerator
+from app.judges import (
+    semantic_judge, skill_judge, experience_judge,
+    education_judge, project_judge, composite_score, collect_evidence,
+    compute_meta_score,
+)
+from app.enrichment.enricher import ResumeEnricher
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
 _encoder: TextEncoder | None = None
 _cross_encoder: CrossEncoderScorer | BatchedCEScorer | None = None
+_enricher: ResumeEnricher | None = None
+_extractor = None  # AIExtractor, set in init_analyze
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
@@ -23,87 +28,229 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 def init_analyze(
     encoder: TextEncoder,
     cross_encoder: CrossEncoderScorer | BatchedCEScorer,
+    llm=None,
 ) -> None:
-    global _encoder, _cross_encoder
+    global _encoder, _cross_encoder, _enricher, _extractor
     _encoder = encoder
     _cross_encoder = cross_encoder
+    _enricher = ResumeEnricher()
+    # Wire AI Understanding layer
+    from app.understanding.extractor import AIExtractor
+    _extractor = AIExtractor(llm=llm)
 
 
 def _analyze_single(resume_text: str, job_description: str) -> dict:
-    """Core analysis logic reused by both single and batch endpoints."""
-    cleaner = TextCleaner()
-    cleaned_resume = cleaner._normalize(resume_text)
-    cleaned_jd = cleaner._normalize(job_description)
+    """Core analysis logic using 5 judges + AI Understanding Layer."""
+    # Enrich both texts
+    jd_enrichment = ResumeEnricher.enrich_jd(job_description, _enricher)
+    resume_enrichment = _enricher.enrich(resume_text)
 
-    # Embedding similarity
-    resume_emb = _encoder.encode_query(cleaned_resume)
-    jd_emb = _encoder.encode_query(cleaned_jd)
-    cosine_sim = float(np.dot(resume_emb[0], jd_emb[0]))
-
-    # Cross-encoder score
-    ce_scores = _cross_encoder.score_pairs([(job_description, resume_text)])
-    ce_score = ce_scores[0]
-
-    # Skill matching with graph
-    matched, gaps, extras, related = SkillMatcher.match(resume_text, job_description)
-    skill_ratio = SkillMatcher.skill_match_ratio(matched, gaps, related)
-
-    # Composite score
-    composite = round(0.5 * ce_score + 0.3 * cosine_sim + 0.2 * skill_ratio, 4)
-
-    # Structured resume parsing
+    # Simple parse for experience/education
+    from app.analysis.parser import ResumeParser
     parsed = ResumeParser.parse(resume_text)
     exp_years = parsed.get("experience_years")
     edu_level = parsed.get("education_level")
     has_degree = parsed.get("has_degree")
 
-    # Suggestions with enriched context
-    suggestions = SuggestionGenerator.generate(
-        matched, gaps, extras, composite,
-        related_skills=related,
-        experience_years=exp_years,
-    )
+    quick_parsed = {
+        "sections": parsed.get("sections", {}),
+        "experience_years": exp_years,
+        "education": parsed.get("education", ""),
+    }
 
-    # Explanation
-    if composite >= 0.7:
+    # Try to get structured profile from AI Understanding layer
+    resume_profile = None
+    if _extractor:
+        try:
+            resume_profile = _extractor.extract(resume_text)
+            # Run KG inference on profile entities
+            if resume_profile and resume_profile.get_all_entity_names():
+                from app.analysis.knowledge_graph import infer_concepts
+                inferred = infer_concepts(resume_profile.get_all_entity_names())
+                resume_profile.inferred_concepts = inferred
+        except Exception as exc:
+            logger.warning("AI understanding extraction failed: %s", exc)
+
+    # ── Run all 5 judges (pass profile when available) ────────────
+    sem = semantic_judge(job_description, resume_text, _encoder, _cross_encoder)
+    skl = skill_judge(jd_enrichment, resume_enrichment, resume_profile=resume_profile)
+    exp = experience_judge(jd_enrichment, resume_text, quick_parsed, resume_profile=resume_profile)
+    edu = education_judge(job_description, quick_parsed, resume_profile=resume_profile)
+    proj = project_judge(jd_enrichment, resume_text, quick_parsed, resume_profile=resume_profile)
+
+    judge_results = [sem, skl, exp, edu, proj]
+
+    # Composite — weighted average
+    display_score, enriched = composite_score(judge_results)
+
+    # Meta judge — archetype-aware calibration
+    meta = compute_meta_score(judge_results)
+    meta_score = meta["score"]
+    # Use meta score as primary, blend for stability
+    display_score = meta_score
+
+    # Collect evidence
+    evidence = collect_evidence(enriched, resume_text)
+
+    # Build explanation from evidence
+    strengths = evidence.get("strengths", [])
+    gaps = evidence.get("gaps", [])
+
+    if display_score >= 0.7:
         label = "strong"
-    elif composite >= 0.4:
+    elif display_score >= 0.4:
         label = "moderate"
     else:
         label = "limited"
 
-    lines = [
-        f"Resume shows {label} alignment with this position "
-        f"(overall match: {int(composite * 100)}%).",
-    ]
-    if exp_years is not None:
-        lines.append(f"Detected approximately {exp_years} years of professional experience.")
-    if edu_level:
-        lines.append(f"Education level: {edu_level.title()}")
-    if related:
-        lines.append(
-            f"Matches {len(matched)} of {len(matched) + len(related) + len(gaps)} key "
-            f"skill areas (plus {len(related)} related matches)."
-        )
-    else:
-        lines.append(
-            f"Matches {len(matched)} of {len(matched) + len(gaps)} key skill "
-            f"areas identified in the job description."
-        )
+    # List matched skills from the skill judge
+    skl_details = skl.get("details", {})
+    skl_evidence = skl.get("evidence", [])
+    matched_skills = []
+    for ev in skl_evidence:
+        if ev.startswith("Direct match"):
+            skill_name = ev.replace("Direct match: ", "")
+            matched_skills.append(skill_name)
+        elif ev.startswith("Covered via inference") or ev.startswith("Covered via ontology"):
+            # Extract the skill name
+            parts = ev.split(" → ")
+            if len(parts) >= 2:
+                skill_name = parts[0].replace("Covered via ontology: ", "")
+                matched_skills.append(skill_name)
 
-    explanation = " ".join(lines)
+    # Gaps from skill judge
+    skill_gaps = []
+    exact = skl_details.get("exact_matches", 0)
+    jd_total = skl_details.get("jd_total", 0)
+    if jd_total > exact:
+        skill_gaps.append(f"Missing {jd_total - exact} of {jd_total} required skill concepts")
+
+    # Extra evidence-driven data
+    related_skills = []
+    for ev in skl_evidence:
+        if ev.startswith("Covered via ontology"):
+            related_skills.append(ev)
+
+    # Build explanation
+    evidence_lines = []
+    if strengths:
+        ev_texts = [s["evidence"] for s in strengths[:4]]
+        evidence_lines.append(
+            f"The candidate demonstrates {', '.join(ev_texts[:2]).lower()}."
+        )
+        if len(ev_texts) > 2:
+            evidence_lines.append(f"Additional evidence: {', '.join(ev_texts[2:4]).lower()}.")
+    evidence_lines.append(
+        f"Overall {label} match ({int(display_score * 100)}%)."
+    )
+
+    # Skill-level breakdown for frontend
+    skill_breakdown = []
+    skill_judge_ev = skl.get("evidence", [])
+    for ev in skill_judge_ev:
+        skill_breakdown.append(ev)
+
+    # Build level-based gap assessment
+    # Classify each gap area
+    gap_assessment = []
+    if gaps:
+        for g in gaps:
+            level = g.get("level", "missing")
+            gap_assessment.append({
+                "detail": g.get("detail", ""),
+                "level": level,
+            })
 
     return {
-        "score": composite,
-        "matched_skills": matched[:12],
-        "related_skills": related[:8] if related else None,
-        "gaps": gaps[:12],
-        "suggestions": suggestions[:6],
-        "explanation": explanation,
+        "score": display_score,
+        "matched_skills": matched_skills[:12],
+        "related_skills": related_skills[:8] if related_skills else None,
+        "gaps": skill_gaps[:12],
+        "skill_breakdown": skill_breakdown[:8],
+        "judge_scores": {
+            "semantic": sem["score"],
+            "skills": skl["score"],
+            "experience": exp["score"],
+            "education": edu["score"],
+            "projects": proj["score"],
+        },
+        "meta_judge": {
+            "archetype": meta["archetype"],
+            "archetype_description": meta["archetype_description"],
+            "confidence": meta["confidence"],
+            "base_score": meta["base_score"],
+            "suggestion": meta["suggestion"],
+        },
+        "suggestions": _generate_suggestions(display_score, enriched, resume_enrichment),
+        "explanation": " ".join(evidence_lines),
         "experience_years": exp_years,
         "education_level": edu_level,
         "has_degree": has_degree,
     }
+
+
+def _generate_suggestions(score: float, judge_results: list[dict], enrichment: dict) -> list[str]:
+    """Generate improvement suggestions from judge results."""
+    suggestions: list[str] = []
+
+    skill_result = judge_results[1] if len(judge_results) > 1 else {}
+    exp_result = judge_results[2] if len(judge_results) > 2 else {}
+    edu_result = judge_results[3] if len(judge_results) > 3 else {}
+    proj_result = judge_results[4] if len(judge_results) > 4 else {}
+
+    skl_details = skill_result.get("details", {})
+    exp_details = exp_result.get("details", {})
+
+    # Skill gap suggestion
+    jd_total = skl_details.get("jd_total", 0)
+    exact = skl_details.get("exact_matches", 0)
+    if jd_total > exact:
+        suggestions.append(
+            f"Highlight experience with {jd_total - exact} missing skill areas "
+            f"identified in the job description."
+        )
+
+    # Research suggestion
+    if not exp_details.get("has_research"):
+        suggestions.append(
+            "Consider emphasizing research projects or published work "
+            "if available — the role values research experience."
+        )
+
+    # Education suggestion
+    edu_details = edu_result.get("details", {})
+    if not edu_details.get("requirement_met", True):
+        suggestions.append(
+            "The job description mentions specific education requirements — "
+            "highlight relevant coursework or certifications if applicable."
+        )
+
+    # Project suggestion
+    proj_details = proj_result.get("details", {})
+    if proj_details.get("concept_hits", 0) == 0:
+        suggestions.append(
+            "Add project descriptions that demonstrate domain-relevant work — "
+            "projects are a strong signal for this role."
+        )
+
+    # Score-based strategy
+    if score >= 0.8:
+        suggestions.append(
+            "Strong overall match! Emphasize your work in the matched areas "
+            "with concrete metrics and outcomes."
+        )
+    elif score >= 0.5:
+        suggestions.append(
+            "Decent alignment. Focus on filling the identified gaps through "
+            "side projects, certifications, or highlighting transferable skills."
+        )
+    else:
+        suggestions.append(
+            "Limited alignment with this specific role. Consider targeting "
+            "positions that better match your existing skill profile."
+        )
+
+    return suggestions[:6]
 
 
 def _extract_resume_text(resume: UploadFile, pdf_bytes: bytes) -> str:
