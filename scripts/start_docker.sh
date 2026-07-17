@@ -8,8 +8,11 @@ echo "╔═══════════════════════�
 echo "║  Semantic Talent Match Engine — Docker Start ║"
 echo "╚══════════════════════════════════════════════╝"
 
+# ── Utilities ─────────────────────────────────────────────
+source scripts/find_port.sh
+
 # ── Check deps ──────────────────────────────────────────────
-echo "[1/4] Checking dependencies…"
+echo "[1/5] Checking dependencies…"
 
 if ! command -v docker &>/dev/null; then
     echo "  ERROR: docker not found. Install Docker first."
@@ -22,36 +25,41 @@ if ! docker compose version &>/dev/null 2>&1; then
 fi
 
 # ── Environment ──────────────────────────────────────────────
-echo "[2/4] Loading configuration…"
+echo "[2/5] Loading configuration…"
 
 if [ -f .env ]; then
     echo "  Using .env file"
+    export $(grep -v '^\s*#' .env | xargs)
 else
-    echo "  No .env — using defaults (port 8000)"
+    echo "  No .env — using defaults"
 fi
 
-BACKEND_PORT="${BACKEND_PORT:-8000}"
-FRONTEND_PORT="${FRONTEND_PORT:-3000}"
-FRONTEND_API_URL="${FRONTEND_API_URL:-http://localhost:$BACKEND_PORT}"
+# Find free host ports (overrides any .env values)
+BACKEND_HOST_PORT=$(find_free_port "${BACKEND_HOST_PORT:-8000}")
+FRONTEND_HOST_PORT=$(find_free_port "${FRONTEND_HOST_PORT:-3000}")
+export BACKEND_HOST_PORT FRONTEND_HOST_PORT
 
-echo "  Backend:  port $BACKEND_PORT"
-echo "  Frontend: port $FRONTEND_PORT → API $FRONTEND_API_URL"
+# CORS: lock to the dynamically assigned frontend origin
+export CORS_ORIGINS="http://localhost:$FRONTEND_HOST_PORT"
 
-# ── Build & start ───────────────────────────────────────────
-echo "[3/4] Building images (first time)…"
+echo "  Backend host port: $BACKEND_HOST_PORT → container 8000"
+echo "  Frontend host port: $FRONTEND_HOST_PORT → container 3000"
 
-export BACKEND_PORT FRONTEND_PORT FRONTEND_API_URL
+# ── Build ────────────────────────────────────────────────────
+echo "[3/5] Building images…"
+
 docker compose build
 echo "  Build complete."
 
-echo "[4/4] Starting services…"
+# ── Start ───────────────────────────────────────────────────
+echo "[4/5] Starting services…"
 
 docker compose up -d
 
 # ── Wait for readiness ──────────────────────────────────────
 echo -n "  Waiting for backend…"
 for i in $(seq 1 60); do
-    if curl -s "http://localhost:$BACKEND_PORT/health" >/dev/null 2>&1; then
+    if curl -s "http://localhost:$BACKEND_HOST_PORT/health" >/dev/null 2>&1; then
         echo " ready ($((i))s)"
         break
     fi
@@ -65,13 +73,16 @@ for i in $(seq 1 60); do
     echo -n "."
 done
 
+# ── Done ────────────────────────────────────────────────────
+echo ""
+echo "[5/5] All services running."
 echo ""
 echo "╔══════════════════════════════════════════════╗"
 echo "║  Running                                    ║"
 echo "║                                             ║"
-echo "║  Backend:  http://localhost:$BACKEND_PORT        ║"
-echo "║  Health:   http://localhost:$BACKEND_PORT/health ║"
-echo "║  Frontend: http://localhost:$FRONTEND_PORT        ║"
+echo "║  Backend:  http://localhost:$BACKEND_HOST_PORT        ║"
+echo "║  Health:   http://localhost:$BACKEND_HOST_PORT/health ║"
+echo "║  Frontend: http://localhost:$FRONTEND_HOST_PORT        ║"
 echo "║                                             ║"
 echo "║  Logs:     docker compose logs -f           ║"
 echo "║  Stop:     docker compose down              ║"

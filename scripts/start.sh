@@ -8,20 +8,28 @@ echo "╔═══════════════════════�
 echo "║  Semantic Talent Match Engine — Local Start  ║"
 echo "╚══════════════════════════════════════════════╝"
 
+# ── Utilities ─────────────────────────────────────────────
+source scripts/find_port.sh
+
 # ── Environment ──────────────────────────────────────────────
 if [ -f backend/.env ]; then
-    echo "[1/5] Loading environment from backend/.env"
+    echo "[1/6] Loading environment from backend/.env"
     export $(grep -v '^\s*#' backend/.env | xargs)
 else
-    echo "[1/5] No .env file — using defaults"
+    echo "[1/6] No .env file — using defaults"
 fi
 
-BACKEND_PORT="${BACKEND_PORT:-8000}"
-FRONTEND_PORT="${FRONTEND_PORT:-3000}"
+# Find dynamic ports (override any .env values)
+BACKEND_PORT=$(find_free_port "${BACKEND_PORT:-8000}")
+FRONTEND_PORT=$(find_free_port 3000)  # frontend starts searching at 3000
+CORS_ORIGINS="http://localhost:$FRONTEND_PORT"
 LOG_LEVEL="${LOG_LEVEL:-info}"
 
+echo "  Backend:  port $BACKEND_PORT (auto-detected)"
+echo "  Frontend: port $FRONTEND_PORT (auto-detected)"
+
 # ── Check deps ──────────────────────────────────────────────
-echo "[2/5] Checking dependencies…"
+echo "[2/6] Checking dependencies…"
 
 if ! command -v uv &>/dev/null; then
     echo "  ERROR: uv not found. Install it: curl -LsSf https://astral.sh/uv/install.sh | sh"
@@ -45,7 +53,7 @@ else
 fi
 
 # ── Build index ──────────────────────────────────────────────
-echo "[3/5] Checking FAISS index…"
+echo "[3/6] Checking FAISS index…"
 
 if [ ! -f backend/data/processed/resumes.index ]; then
     echo "  Building FAISS index (first run)…"
@@ -57,9 +65,11 @@ else
 fi
 
 # ── Start backend ───────────────────────────────────────────
-echo "[4/5] Starting backend on port $BACKEND_PORT…"
+echo "[4/6] Starting backend on port $BACKEND_PORT…"
 
 cd backend
+CORS_ORIGINS="$CORS_ORIGINS" \
+PORT="$BACKEND_PORT" \
 uv run uvicorn app.main:app --host 0.0.0.0 --port "$BACKEND_PORT" --log-level "$LOG_LEVEL" &
 BACKEND_PID=$!
 cd "$ROOT"
@@ -83,15 +93,15 @@ done
 
 # ── Start frontend ──────────────────────────────────────────
 if [ "$SKIP_FRONTEND" = false ]; then
-    echo "[5/5] Starting frontend on port $FRONTEND_PORT…"
+    echo "[5/6] Starting frontend on port $FRONTEND_PORT…"
     cd frontend
-    NEXT_PUBLIC_API_URL="http://localhost:$BACKEND_PORT" \
+    API_TARGET="http://localhost:$BACKEND_PORT" \
     PORT="$FRONTEND_PORT" \
     npm run dev &
     FRONTEND_PID=$!
     cd "$ROOT"
 else
-    echo "[5/5] Skipping frontend (node not available)"
+    echo "[5/6] Skipping frontend (node not available)"
     FRONTEND_PID=""
 fi
 

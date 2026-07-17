@@ -1,4 +1,6 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// Requests are proxied through the Next.js server (/api/* → API_TARGET/*).
+// This avoids CORS and keeps port wiring simple across all environments.
+const API_BASE = "/api";
 const REQUEST_TIMEOUT_MS = 30_000;
 
 export interface CandidateResult {

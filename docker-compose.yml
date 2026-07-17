@@ -4,18 +4,19 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     ports:
-      - "${BACKEND_PORT:-8000}:${BACKEND_PORT:-8000}"
+      - "${BACKEND_HOST_PORT:-8000}:8000"
     volumes:
       - backend_data:/app/data/processed
       - backend_models:/root/.cache
     environment:
-      - PORT=${BACKEND_PORT:-8000}
+      - PORT=8000
+      - CORS_ORIGINS=${CORS_ORIGINS:-*}
       - USE_LOCAL_LLM=false
       - LOG_LEVEL=info
       - RANDOM_SEED=42
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; exit(0 if urllib.request.urlopen('http://localhost:${BACKEND_PORT:-8000}/health').status == 200 else 1)"]
+      test: ["CMD", "python3", "-c", "import urllib.request; exit(0 if urllib.request.urlopen('http://localhost:8000/health').status == 200 else 1)"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -24,12 +25,12 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_API_URL=${FRONTEND_API_URL:-http://backend:8000}
     ports:
-      - "${FRONTEND_PORT:-3000}:${FRONTEND_PORT:-3000}"
+      - "${FRONTEND_HOST_PORT:-3000}:3000"
     environment:
-      - PORT=${FRONTEND_PORT:-3000}
+      - PORT=3000
+      # API rewrites proxy /api/* → http://backend:8000/* (internal Docker DNS)
+      - API_TARGET=http://backend:8000
     depends_on:
       backend:
         condition: service_healthy

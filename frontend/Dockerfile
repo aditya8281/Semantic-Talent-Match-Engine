@@ -1,8 +1,9 @@
 # Stage 1: Build
 FROM node:22-alpine AS builder
 
-ARG NEXT_PUBLIC_API_URL=http://localhost:8000
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# API proxy target — the build captures this into the routes manifest
+ARG API_TARGET=http://backend:8000
+ENV API_TARGET=$API_TARGET
 
 WORKDIR /app
 COPY package.json ./
