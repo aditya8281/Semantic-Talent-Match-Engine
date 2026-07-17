@@ -6,24 +6,47 @@ body {
   @apply bg-gray-50 text-gray-900 antialiased;
 }
 
-/* ── Progress bar animation ── */
+/* ── Animations ── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
 @keyframes progress-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
 }
-
-.progress-active {
-  animation: progress-pulse 1.5s ease-in-out infinite;
-}
-
-/* ── Skeleton loader ── */
 @keyframes skeleton-shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
 
+.animate-fadeIn {
+  animation: fadeIn 0.4s ease-out;
+}
+.progress-active {
+  animation: progress-pulse 1.5s ease-in-out infinite;
+}
 .skeleton-shimmer {
   background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+/* ── Scrollbar refinements ── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-gray-400;
+}
+
+/* ── Focus ring consistency ── */
+*:focus-visible {
+  @apply outline-2 outline-offset-2 outline-blue-500;
 }

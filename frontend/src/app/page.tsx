@@ -6,6 +6,55 @@ import ResultList from "@/components/ResultList";
 import ErrorMessage from "@/components/ErrorMessage";
 import { searchResumes, type CandidateResult, ApiError } from "@/api/client";
 
+function EmptyState() {
+  return (
+    <div className="mt-10 text-center py-12 px-4">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 mb-4">
+        <svg className="w-8 h-8 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+      <h3 className="text-lg font-semibold text-gray-700 mb-2">Find the best talent</h3>
+      <p className="text-sm text-gray-500 max-w-md mx-auto">
+        Paste a job description above to search through candidates. Results include
+        compatibility scores, skill matches, and detailed explanations.
+      </p>
+      <div className="mt-6 flex items-center justify-center gap-2 text-xs text-gray-400">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 rounded">
+          Min 10 characters
+        </span>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 rounded">
+          Up to 50 results
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function LoadingSkeleton() {
+  return (
+    <div className="mt-8" role="status" aria-live="polite">
+      <div className="flex flex-col items-center gap-3 mb-6">
+        <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <span className="text-sm text-gray-500">Searching candidates…</span>
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="p-4 bg-white rounded-lg border border-gray-200 shadow-sm">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-6 h-6 bg-gray-100 rounded-full" />
+              <div className="h-4 bg-gray-100 rounded w-24" />
+            </div>
+            <div className="h-3 bg-gray-100 rounded w-full mb-2" />
+            <div className="h-3 bg-gray-100 rounded w-3/4 mb-2" />
+            <div className="h-3 bg-gray-100 rounded w-1/2" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const [results, setResults] = useState<CandidateResult[]>([]);
   const [allFetched, setAllFetched] = useState<CandidateResult[]>([]);
@@ -15,6 +64,7 @@ export default function Home() {
   const [errorType, setErrorType] = useState<string>("");
   const [lastQuery, setLastQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(10);
+  const [hasSearched, setHasSearched] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const handleSearch = useCallback(async (query: string) => {
@@ -29,6 +79,7 @@ export default function Home() {
     setLastQuery(query);
     setVisibleCount(10);
     setLoading(true);
+    setHasSearched(true);
 
     try {
       const res = await searchResumes(query, 30, controller.signal);
@@ -67,6 +118,7 @@ export default function Home() {
 
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
+      {/* Header */}
       <header className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">Semantic Talent Match</h1>
         <p className="text-sm text-gray-500 mt-1">
@@ -76,16 +128,11 @@ export default function Home() {
 
       <SearchBar onSearch={handleSearch} loading={loading} />
 
-      {/* ── Loading spinner ── */}
-      {loading && (
-        <div className="mt-8 flex flex-col items-center gap-3" role="status" aria-live="polite">
-          <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-sm text-gray-500">Searching candidates…</span>
-        </div>
-      )}
+      {/* Loading state */}
+      {loading && <LoadingSkeleton />}
 
-      {/* ── Error state ── */}
-      {error && (
+      {/* Error state */}
+      {error && !loading && (
         <div className="mt-6">
           <ErrorMessage message={error} onDismiss={() => { setError(""); setErrorType(""); }} />
           {(errorType === "network" || errorType === "rate-limit" || errorType === "server") && (
@@ -101,8 +148,8 @@ export default function Home() {
         </div>
       )}
 
-      {/* ── Empty results ── */}
-      {!loading && lastQuery && !error && results.length === 0 && (
+      {/* Empty results (search executed, nothing found) */}
+      {!loading && hasSearched && !error && results.length === 0 && (
         <div className="mt-10 text-center py-12 px-4">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
             <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -122,11 +169,10 @@ export default function Home() {
         </div>
       )}
 
-      {/* ── Results ── */}
-      {results.length > 0 && (
+      {/* Results */}
+      {results.length > 0 && !loading && (
         <div className="mt-6">
           <ResultList results={results} jobDescription={lastQuery} latencyMs={latencyMs} />
-          {/* Pagination */}
           {hasMore && (
             <div className="mt-4 flex justify-center">
               <button
@@ -142,6 +188,9 @@ export default function Home() {
           </p>
         </div>
       )}
+
+      {/* Initial empty state (no search yet) */}
+      {!loading && !hasSearched && !error && <EmptyState />}
     </main>
   );
 }

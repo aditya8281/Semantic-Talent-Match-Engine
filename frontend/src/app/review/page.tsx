@@ -5,14 +5,21 @@ import ResumeUpload from "@/components/ResumeUpload";
 import ReviewResult from "@/components/ReviewResult";
 import BatchResultList from "@/components/BatchResultList";
 import ErrorMessage from "@/components/ErrorMessage";
-import { analyzeBatch, type BatchResponse } from "@/api/client";
+import {
+  analyzeBatch,
+  analyzeResume,
+  type BatchResponse,
+  type AnalyzeResponse,
+} from "@/api/client";
 
 export default function ReviewPage() {
+  const [mode, setMode] = useState<"single" | "batch">("batch");
   const [files, setFiles] = useState<File[]>([]);
   const [jdText, setJdText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<BatchResponse | null>(null);
+  const [batchResult, setBatchResult] = useState<BatchResponse | null>(null);
+  const [singleResult, setSingleResult] = useState<AnalyzeResponse | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const uploadingRef = useRef(false);
 
@@ -22,7 +29,21 @@ export default function ReviewPage() {
       const deduped = incoming.filter((f) => !existing.has(f.name));
       return [...prev, ...deduped];
     });
+    setBatchResult(null);
+    setSingleResult(null);
   }, []);
+
+  const clearMode = useCallback(() => {
+    setBatchResult(null);
+    setSingleResult(null);
+    setError("");
+  }, []);
+
+  const switchMode = useCallback((m: "single" | "batch") => {
+    setMode(m);
+    setFiles([]);
+    clearMode();
+  }, [clearMode]);
 
   const handleAnalyze = useCallback(async () => {
     if (files.length === 0 || jdText.trim().length < 10 || loading || uploadingRef.current) return;
@@ -33,13 +54,18 @@ export default function ReviewPage() {
     uploadingRef.current = true;
 
     setLoading(true);
-    setError("");
-    setResult(null);
+    clearMode();
 
     try {
-      const res = await analyzeBatch(files, jdText.trim(), controller.signal);
-      if (controller.signal.aborted) return;
-      setResult(res);
+      if (mode === "single" && files.length >= 1) {
+        const res = await analyzeResume(files[0]!, jdText.trim(), controller.signal);
+        if (controller.signal.aborted) return;
+        setSingleResult(res);
+      } else {
+        const res = await analyzeBatch(files, jdText.trim(), controller.signal);
+        if (controller.signal.aborted) return;
+        setBatchResult(res);
+      }
     } catch (e: unknown) {
       if (e instanceof DOMException && e.name === "AbortError") return;
       setError(e instanceof Error ? e.message : "Analysis failed");
@@ -47,19 +73,49 @@ export default function ReviewPage() {
       setLoading(false);
       uploadingRef.current = false;
     }
-  }, [files, jdText]);
+  }, [files, jdText, mode, loading, clearMode]);
 
   const canAnalyze = files.length > 0 && jdText.trim().length >= 10;
+  const showResult = batchResult || singleResult;
 
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
+      {/* Header */}
       <header className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">Resume Review</h1>
+        <h1 className="text-2xl font-bold text-gray-900">Resume Analysis</h1>
         <p className="text-sm text-gray-500 mt-1">
           Upload resumes (PDF) and a job description. Get ranked compatibility scores,
-          skill gap analysis, and improvement suggestions &mdash; all at once.
+          skill gap analysis, and improvement suggestions.
         </p>
       </header>
+
+      {/* Mode toggle */}
+      <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit mb-6" role="tablist" aria-label="Analysis mode">
+        <button
+          role="tab"
+          aria-selected={mode === "single"}
+          onClick={() => switchMode("single")}
+          className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+            mode === "single"
+              ? "bg-white text-gray-900 shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+          }`}
+        >
+          Single Resume
+        </button>
+        <button
+          role="tab"
+          aria-selected={mode === "batch"}
+          onClick={() => switchMode("batch")}
+          className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+            mode === "batch"
+              ? "bg-white text-gray-900 shadow-sm"
+              : "text-gray-500 hover:text-gray-700"
+          }`}
+        >
+          Batch ({files.length})
+        </button>
+      </div>
 
       {/* Input grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -90,62 +146,112 @@ export default function ReviewPage() {
       </div>
 
       {/* Analyze button */}
-      <div className="mt-6 flex justify-center">
+      <div className="mt-6 flex items-center justify-center gap-3">
         <button
           onClick={handleAnalyze}
           disabled={!canAnalyze || loading}
           className="px-8 py-2.5 bg-blue-600 text-white rounded-lg font-medium text-sm disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
         >
           {loading
-            ? `Analyzing ${files.length} file${files.length > 1 ? "s" : ""}...`
-            : `Analyze ${files.length} file${files.length > 1 ? "s" : ""}`}
+            ? mode === "single"
+              ? "Analyzing…"
+              : `Analyzing ${files.length} file${files.length > 1 ? "s" : ""}…`
+            : mode === "single"
+              ? "Analyze Resume"
+              : `Analyze ${files.length} file${files.length > 1 ? "s" : ""}`}
         </button>
       </div>
 
-      {/* Loading */}
+      {/* Loading state */}
       {loading && (
-        <div className="mt-8 flex items-center justify-center py-12" role="status" aria-live="polite">
-          <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
-          <span className="ml-3 text-gray-500">
-            Processing {files.length} resume{files.length > 1 ? "s" : ""}&hellip;
-          </span>
+        <div className="mt-8" role="status" aria-live="polite">
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
+            <span className="ml-3 text-sm text-gray-500">
+              Processing resume{mode === "batch" && files.length > 1 ? "s" : ""}&hellip;
+            </span>
+          </div>
+          {/* Skeleton */}
+          <div className="space-y-3">
+            <div className="h-4 bg-gray-100 rounded w-3/4 animate-pulse" />
+            <div className="h-4 bg-gray-100 rounded w-1/2 animate-pulse" />
+            <div className="h-4 bg-gray-100 rounded w-2/3 animate-pulse" />
+          </div>
         </div>
       )}
 
-      {error && <ErrorMessage message={error} onDismiss={() => setError("")} />}
+      {/* Error state */}
+      {error && !showResult && <ErrorMessage message={error} onDismiss={() => setError("")} />}
 
-      {/* Results: single = detailed, multiple = ranked list */}
-      {result && result.total === 1 && (() => {
-        const r = result.results[0];
-        if (!r) return null;
-        return (
-          <ReviewResult
-            score={r.score}
-            matchedSkills={r.matched_skills}
-            relatedSkills={r.related_skills ?? null}
-            gaps={r.gaps}
-            suggestions={r.suggestions}
-            explanation={r.explanation}
-            experienceYears={r.experience_years ?? null}
-            educationLevel={r.education_level ?? null}
-          />
-        );
-      })()}
-
-      {result && result.total > 1 && (
-        <BatchResultList results={result.results} errors={result.errors} />
+      {/* Single result */}
+      {singleResult && !loading && (
+        <ReviewResult
+          score={singleResult.score}
+          matchedSkills={singleResult.matched_skills}
+          relatedSkills={singleResult.related_skills ?? null}
+          gaps={singleResult.gaps}
+          suggestions={singleResult.suggestions}
+          explanation={singleResult.explanation}
+          experienceYears={singleResult.experience_years ?? null}
+          educationLevel={singleResult.education_level ?? null}
+        />
       )}
 
-      {result && result.total === 0 && result.failed > 0 && (
-        <div className="mt-8 p-4 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-sm font-semibold text-red-700">
-            All {result.failed} file{result.failed > 1 ? "s" : ""} failed
+      {/* Batch result */}
+      {batchResult && !loading && (
+        <>
+          {batchResult.total === 1 ? (
+            (() => {
+              const r = batchResult.results[0];
+              if (!r) return null;
+              return (
+                <ReviewResult
+                  score={r.score}
+                  matchedSkills={r.matched_skills}
+                  relatedSkills={r.related_skills ?? null}
+                  gaps={r.gaps}
+                  suggestions={r.suggestions}
+                  explanation={r.explanation}
+                  experienceYears={r.experience_years ?? null}
+                  educationLevel={r.education_level ?? null}
+                />
+              );
+            })()
+          ) : (
+            <BatchResultList results={batchResult.results} errors={batchResult.errors} />
+          )}
+
+          {/* All failed */}
+          {batchResult.total === 0 && batchResult.failed > 0 && (
+            <div className="mt-8 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-sm font-semibold text-red-700">
+                All {batchResult.failed} file{batchResult.failed > 1 ? "s" : ""} failed
+              </p>
+              <ul className="mt-1 space-y-0.5">
+                {batchResult.errors.map((e, i) => (
+                  <li key={i} className="text-xs text-red-600">{e.filename}: {e.error}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Empty state */}
+      {!loading && !showResult && !error && files.length === 0 && (
+        <div className="mt-10 text-center py-12 px-4">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
+            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-gray-700 mb-2">
+            {mode === "single" ? "Analyze one resume" : "Ready to analyze"}
+          </h3>
+          <p className="text-sm text-gray-500 max-w-md mx-auto">
+            Upload one or more PDF resumes, paste a job description, and click analyze
+            to get compatibility scores and detailed skill gap analysis.
           </p>
-          <ul className="mt-1 space-y-0.5">
-            {result.errors.map((e, i) => (
-              <li key={i} className="text-xs text-red-600">{e.filename}: {e.error}</li>
-            ))}
-          </ul>
         </div>
       )}
     </main>

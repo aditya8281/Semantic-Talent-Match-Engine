@@ -26,20 +26,22 @@ export default function SearchBar({ onSearch, loading }: SearchBarProps) {
         id="jd-input"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Paste a job description here..."
-        className="w-full h-32 p-3 border border-gray-300 rounded-lg resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        placeholder="Paste a job description here to find matching candidates..."
+        className="w-full h-32 p-3 border border-gray-300 rounded-xl resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm transition-shadow hover:shadow-sm"
         disabled={loading}
       />
       <div className="flex items-center justify-between mt-2">
         <span className="text-xs text-gray-400">
-          {text.length < 10 ? "Min 10 characters" : `${text.length} chars`}
+          {text.length < 10
+            ? "Min 10 characters"
+            : `${text.length} chars`}
         </span>
         <button
           type="submit"
           disabled={text.trim().length < 10 || loading}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
+          className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium text-sm disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
         >
-          {loading ? "Searching..." : "Search"}
+          {loading ? "Searching…" : "Search"}
         </button>
       </div>
     </form>

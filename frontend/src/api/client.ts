@@ -1,6 +1,18 @@
 // Requests are proxied through the Next.js server (/api/* → API_TARGET/*).
 // This avoids CORS and keeps port wiring simple across all environments.
 const API_BASE = "/api";
+
+export interface HealthResponse {
+  status: string;
+  models_loaded: boolean;
+  index_size: number;
+  llm_available: boolean;
+  circuit_breaker: Record<string, unknown> | null;
+}
+
+export interface RankResponse {
+  results: CandidateResult[];
+}
 const REQUEST_TIMEOUT_MS = 30_000;
 
 export interface CandidateResult {
@@ -107,6 +119,34 @@ export async function searchResumes(
     throw new ApiError(msg, res.status);
   }
   return (await parseJsonSafe(res)) as SearchResponse;
+}
+
+export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponse> {
+  const res = await fetchWithTimeout(`${API_BASE}/health`, { signal });
+  if (!res.ok) throw new ApiError(`Health check failed (${res.status})`, res.status);
+  return (await parseJsonSafe(res)) as HealthResponse;
+}
+
+export async function rankResumes(
+  jd: string,
+  resumeIds: string[],
+  topK = 10,
+  signal?: AbortSignal,
+): Promise<RankResponse> {
+  const res = await fetchWithTimeout(
+    `${API_BASE}/rank`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job_description: jd, resume_ids: resumeIds, top_k: Math.min(topK, 50) }),
+      signal,
+    },
+  );
+  if (!res.ok) {
+    const err = (await parseJsonSafe(res)) as { detail?: string };
+    throw new ApiError(err.detail || `Ranking failed (${res.status})`, res.status);
+  }
+  return (await parseJsonSafe(res)) as RankResponse;
 }
 
 export async function explainMatch(
