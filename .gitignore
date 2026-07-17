@@ -40,8 +40,12 @@ frontend/tsconfig.tsbuildinfo
 # Design system (generated)
 .impeccable/
 
-# Project docs
+# Project docs / plans / specs
 /docs/superpowers/
+.superpowers/
 
-# Ruff cache
-.ruff_cache/
+# Claude Code local state
+.claude/
+
+# Plugin caches
+plugins/cache/
