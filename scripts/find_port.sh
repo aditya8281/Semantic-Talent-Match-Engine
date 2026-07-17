@@ -5,6 +5,7 @@
 
 find_free_port() {
     local start="${1:-8000}"
+    # ponytail: TOCTOU between bind and server start — acceptable for dev
     python3 -c "
 import socket
 for port in range($start, $start + 100):

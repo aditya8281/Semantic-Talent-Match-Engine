@@ -21,7 +21,7 @@ fi
 
 # Find dynamic ports (override any .env values)
 BACKEND_PORT=$(find_free_port "${BACKEND_PORT:-8000}")
-FRONTEND_PORT=$(find_free_port 3000)  # frontend starts searching at 3000
+FRONTEND_PORT=$(find_free_port "${FRONTEND_PORT:-3000}")
 CORS_ORIGINS="http://localhost:$FRONTEND_PORT"
 LOG_LEVEL="${LOG_LEVEL:-info}"
 

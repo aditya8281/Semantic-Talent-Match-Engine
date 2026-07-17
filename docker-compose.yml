@@ -10,6 +10,7 @@ services:
       - backend_models:/root/.cache
     environment:
       - PORT=8000
+      # WARNING: * allows any origin for direct backend access — tighten in prod
       - CORS_ORIGINS=${CORS_ORIGINS:-*}
       - USE_LOCAL_LLM=false
       - LOG_LEVEL=info
@@ -29,8 +30,6 @@ services:
       - "${FRONTEND_HOST_PORT:-3000}:3000"
     environment:
       - PORT=3000
-      # API rewrites proxy /api/* → http://backend:8000/* (internal Docker DNS)
-      - API_TARGET=http://backend:8000
     depends_on:
       backend:
         condition: service_healthy

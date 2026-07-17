@@ -39,6 +39,6 @@ ENV USE_LOCAL_LLM=false
 USER app
 
 HEALTHCHECK --interval=30s --timeout=5s \
-  CMD python3 -c "import urllib.request; exit(0 if urllib.request.urlopen('http://localhost:'+__import__('os').environ.get('PORT','8000')+'/health').status == 200 else 1)"
+  CMD python3 -c "import os,urllib.request; p=os.environ.get('PORT','8000'); exit(0 if urllib.request.urlopen(f'http://localhost:{p}/health').status == 200 else 1)"
 
 CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
