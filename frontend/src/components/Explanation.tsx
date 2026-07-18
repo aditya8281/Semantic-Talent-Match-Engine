@@ -57,7 +57,7 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
     <div className="mt-3">
       <button
         onClick={handleToggle}
-        className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium transition-colors"
+        className="inline-flex items-center gap-1.5 text-sm text-silk-400 hover:text-silk-300 font-medium transition-colors"
         disabled={loading}
         aria-expanded={expanded}
       >
@@ -79,14 +79,14 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
       )}
 
       {expanded && data && (
-        <div className="mt-2 p-4 bg-blue-50/40 rounded-lg border border-blue-100 text-sm text-gray-700">
+        <div className="mt-2 p-4 bg-ink-700 rounded-lg border border-ink-600 text-sm text-ink-200">
           <p className="leading-relaxed">{data.explanation}</p>
           {data.key_strengths.length > 0 && (
-            <div className="mt-2 pt-2 border-t border-blue-100">
-              <span className="text-xs font-semibold text-green-700">Strengths: </span>
+            <div className="mt-2 pt-2 border-t border-ink-600">
+              <span className="text-xs font-semibold text-emerald-400">Strengths: </span>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {data.key_strengths.map((s) => (
-                  <span key={`s-${s}`} className="inline-block px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+                  <span key={`s-${s}`} className="inline-block px-2 py-0.5 text-xs font-medium bg-emerald-900/30 text-emerald-300 rounded-full">
                     {s}
                   </span>
                 ))}
@@ -95,10 +95,10 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
           )}
           {data.key_gaps.length > 0 && (
             <div className="mt-2">
-              <span className="text-xs font-semibold text-red-700">Gaps: </span>
+              <span className="text-xs font-semibold text-red-400">Gaps: </span>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {data.key_gaps.map((g) => (
-                  <span key={`g-${g}`} className="inline-block px-2 py-0.5 text-xs font-medium bg-red-50 text-red-700 border border-red-200 rounded-full">
+                  <span key={`g-${g}`} className="inline-block px-2 py-0.5 text-xs font-medium bg-red-900/30 text-red-300 border border-red-700/50 rounded-full">
                     {g}
                   </span>
                 ))}
@@ -109,11 +109,11 @@ export default function Explanation({ jobDescription, resumeId, score }: Explana
       )}
 
       {error && (
-        <div className="mt-2 flex items-center gap-2 text-sm text-red-600">
+        <div className="mt-2 flex items-center gap-2 text-sm text-red-400">
           <span>{error}</span>
           <button
             onClick={() => { setError(""); setData(null); }}
-            className="text-xs text-red-500 underline hover:text-red-700"
+            className="text-xs text-red-400 underline hover:text-red-300"
           >
             Retry
           </button>

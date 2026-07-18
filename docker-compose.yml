@@ -15,6 +15,7 @@ services:
       - USE_LOCAL_LLM=false
       - LOG_LEVEL=info
       - RANDOM_SEED=42
+      - OLLAMA_HOST=http://host.docker.internal:11434
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; exit(0 if urllib.request.urlopen('http://localhost:8000/health').status == 200 else 1)"]

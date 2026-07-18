@@ -24,6 +24,11 @@ from app.scoring.adaptive import compute_adaptive_score
 from app.scoring.evidence_graph import build_evidence_graph
 from app.scoring.recommend import generate_recommendations
 from app.scoring.self_eval import self_evaluate
+from app.knowledge.capability_inferrer import (
+    infer_capabilities,
+    build_source_map,
+)
+from app.knowledge.jd_profile import build_jd_profile
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
@@ -83,8 +88,36 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         except Exception as exc:
             logger.warning("AI understanding extraction failed: %s", exc)
 
+    # ── Phase 1b: Capability Inference (evidence-weighted) ─────
+    inferred_capabilities = None
+    if resume_profile:
+        try:
+            from app.knowledge.capability_inferrer import (
+                infer_capabilities,
+                build_source_map,
+            )
+            source_map = build_source_map(resume_profile)
+            entity_names = resume_profile.get_all_entity_names()
+            inferred_capabilities = infer_capabilities(
+                entity_names=entity_names,
+                entity_source_map=source_map,
+                kg_inferred_concepts=resume_profile.inferred_concepts,
+                section_types=[s.type for s in resume_profile.sections if s.type],
+            )
+        except Exception as exc:
+            logger.warning("Capability inference failed: %s", exc)
+
     # Classify JD intent
     jd_intent = _intent_classifier.classify(job_description)
+
+    # ── Phase 1c: JD Profile with Implicit Expectations ────────
+    jd_profile = None
+    try:
+        from app.knowledge.jd_profile import build_jd_profile
+        jd_profile = build_jd_profile(job_description, intent_classifier=_intent_classifier)
+    except Exception as exc:
+        logger.warning("JD profile build failed: %s", exc)
+        jd_profile = jd_intent.to_dict() if jd_intent else None
 
     # Extract candidate persona from profile
     candidate_persona = None
@@ -316,6 +349,8 @@ def _analyze_single(resume_text: str, job_description: str) -> dict:
         "evidence_graph": evidence_graph,
         "evaluation": evaluation,
         "recommendations": recommendations,
+        "inferred_capabilities": inferred_capabilities,
+        "jd_profile": jd_profile,
         "suggestions": _generate_suggestions(display_score, enriched, resume_enrichment),
         "explanation": " ".join(evidence_lines),
         "experience_years": exp_years,

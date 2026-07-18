@@ -187,6 +187,31 @@ export interface RecommendationItem {
   reason: string;
 }
 
+export interface InferredCapability {
+  capability: string;
+  label: string;
+  confidence: number;
+  evidence: string[];
+}
+
+export interface ImplicitExpectation {
+  skill: string;
+  weight: number;
+  source: string;
+}
+
+export interface JDProfileInfo {
+  must_have_skills: string[];
+  nice_to_have_skills: string[];
+  experience_years: number | null;
+  seniority: string | null;
+  role_type: string | null;
+  implicit_expectations: ImplicitExpectation[];
+  detected_entities: string[];
+  primary_intent: string | null;
+  confidence: number;
+}
+
 export interface ConfidenceMetadata {
   persona: number | null;
   jd_intent: number | null;
@@ -215,6 +240,8 @@ export interface AnalyzeResponse {
   evidence_graph?: EvidenceGraphInfo;
   evaluation?: SelfEvalInfo;
   recommendations?: RecommendationItem[];
+  inferred_capabilities?: InferredCapability[];
+  jd_profile?: JDProfileInfo;
   confidence?: ConfidenceMetadata;
   judge_scores: {
     semantic: number;
@@ -410,6 +437,8 @@ export interface BatchResultItem {
   evidence_graph?: EvidenceGraphInfo;
   evaluation?: SelfEvalInfo;
   recommendations?: RecommendationItem[];
+  inferred_capabilities?: InferredCapability[];
+  jd_profile?: JDProfileInfo;
   confidence?: ConfidenceMetadata;
   judge_scores?: {
     semantic: number;
@@ -455,4 +484,126 @@ export async function analyzeBatch(
     throw new ApiError(err.detail || "Batch analysis failed", res.status);
   }
   return (await parseJsonSafe(res)) as BatchResponse;
+}
+
+// ── Settings & LLM Management ─────────────────────────────────────────────
+
+export interface SettingsResponse {
+  use_local_llm: boolean;
+  llm_backend: string;
+  llm_model: string;
+  ollama_model: string;
+  top_k_retrieve: number;
+  top_k_rerank: number;
+  bm25_k1: number;
+  bm25_b: number;
+  bm25_delta: number;
+  ce_batch_size: number;
+  embedding_model: string;
+  cross_encoder_model: string;
+  faiss_index_type: string;
+  faiss_index_path: string;
+  host: string;
+  port: number;
+  log_level: string;
+  random_seed: number;
+  cors_origins: string;
+  ce_timeout_ms: number;
+  db_pool_max: number;
+}
+
+export interface OllamaModelInfo {
+  name: string;
+  size: string;
+  modified: string;
+}
+
+export interface LlmStatusResponse {
+  ollama_available: boolean;
+  installed_models: OllamaModelInfo[];
+  current_backend: string;
+  current_model: string;
+  ollama_model: string;
+  use_local_llm: boolean;
+}
+
+export async function fetchSettings(signal?: AbortSignal): Promise<SettingsResponse> {
+  const res = await fetchWithTimeout(`${API_BASE}/settings`, { signal });
+  if (!res.ok) throw new ApiError(`Failed to fetch settings (${res.status})`, res.status);
+  return (await parseJsonSafe(res)) as SettingsResponse;
+}
+
+export async function updateSettings(
+  updates: Partial<{
+    use_local_llm: boolean;
+    llm_backend: string;
+    llm_model: string;
+    ollama_model: string;
+    top_k_retrieve: number;
+    top_k_rerank: number;
+  }>,
+  signal?: AbortSignal,
+): Promise<SettingsResponse> {
+  const res = await fetchWithTimeout(
+    `${API_BASE}/settings`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+      signal,
+    },
+  );
+  if (!res.ok) {
+    const err = (await parseJsonSafe(res)) as { detail?: string };
+    throw new ApiError(err.detail || "Failed to update settings", res.status);
+  }
+  return (await parseJsonSafe(res)) as SettingsResponse;
+}
+
+export async function fetchLlmStatus(signal?: AbortSignal): Promise<LlmStatusResponse> {
+  const res = await fetchWithTimeout(`${API_BASE}/settings/llm`, { signal });
+  if (!res.ok) throw new ApiError(`Failed to fetch LLM status (${res.status})`, res.status);
+  return (await parseJsonSafe(res)) as LlmStatusResponse;
+}
+
+export async function pullOllamaModel(
+  name: string,
+  signal?: AbortSignal,
+): Promise<{ ok: boolean; model: string; error?: string }> {
+  const res = await fetchWithTimeout(
+    `${API_BASE}/settings/llm/pull`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+      signal,
+    },
+    120_000,
+  );
+  if (!res.ok) {
+    const err = (await parseJsonSafe(res)) as { detail?: string };
+    throw new ApiError(err.detail || "Pull failed", res.status);
+  }
+  return (await parseJsonSafe(res)) as { ok: boolean; model: string };
+}
+
+export async function activateLlmModel(
+  backend: string,
+  model: string,
+  signal?: AbortSignal,
+): Promise<{ ok: boolean; backend: string; model: string }> {
+  const res = await fetchWithTimeout(
+    `${API_BASE}/settings/llm/use`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ backend, model }),
+      signal,
+    },
+  );
+  if (!res.ok) {
+    const err = (await parseJsonSafe(res)) as { detail?: string };
+    throw new ApiError(err.detail || "Failed to activate model", res.status);
+  }
+  return (await parseJsonSafe(res)) as { ok: boolean; backend: string; model: string };
 }

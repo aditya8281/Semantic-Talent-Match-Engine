@@ -3,6 +3,7 @@ from app.models.schemas import HealthResponse
 from app.embedding.index import FAISSIndex
 from app.explanation.local_llm import LocalLLMExplainer
 from app.reranking.batched_ce import BatchedCEScorer
+from app.api.settings import get_runtime_settings
 
 router = APIRouter()
 
@@ -30,10 +31,16 @@ async def get_health():
         cb_info["circuit_state"] = _scorer.circuit_state
         cb_info["circuit_failures"] = _scorer.circuit_failures
 
+    # Check runtime settings — LLM may be enabled via settings page
+    # even if it wasn't initialized at startup.
+    rs = get_runtime_settings()
+    llm_enabled = rs.get("use_local_llm", False)
+    llm_loaded = _llm is not None and _llm.is_loaded
+
     return HealthResponse(
         status="ok",
         models_loaded=_index is not None and _index.size() > 0,
         index_size=_index.size() if _index else 0,
-        llm_available=_llm is not None and _llm.is_loaded,
+        llm_available=llm_enabled or llm_loaded,
         circuit_breaker=cb_info or None,
     )

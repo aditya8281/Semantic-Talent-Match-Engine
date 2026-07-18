@@ -2,13 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Dark theme (default) ── */
+:root {
+  --bg-primary: oklch(0.13 0.01 260);
+  --bg-card: oklch(0.18 0.015 260);
+  --bg-hover: oklch(0.22 0.02 260);
+  --text-primary: oklch(0.93 0.01 260);
+  --text-secondary: oklch(0.7 0.02 260);
+  --text-muted: oklch(0.5 0.02 260);
+  --border: oklch(0.25 0.015 260);
+  --accent: oklch(0.55 0.22 25);
+  --accent-hover: oklch(0.6 0.2 25);
+  --success: oklch(0.6 0.2 145);
+  --warning: oklch(0.7 0.2 85);
+  --danger: oklch(0.55 0.25 25);
+}
+
 body {
-  @apply bg-gray-50 text-gray-900 antialiased;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 /* ── Animations ── */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes progress-pulse {
@@ -23,11 +46,14 @@ body {
 .animate-fadeIn {
   animation: fadeIn 0.4s ease-out;
 }
+.animate-slideUp {
+  animation: slideUp 0.3s ease-out;
+}
 .progress-active {
   animation: progress-pulse 1.5s ease-in-out infinite;
 }
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background: linear-gradient(90deg, oklch(0.22 0.02 260) 25%, oklch(0.26 0.02 260) 50%, oklch(0.22 0.02 260) 75%);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.5s ease-in-out infinite;
 }
@@ -40,15 +66,28 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-300 rounded-full;
+  background: oklch(0.3 0.015 260);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-400;
+  background: oklch(0.4 0.02 260);
 }
 
 /* ── Focus ring consistency ── */
 *:focus-visible {
-  @apply outline-2 outline-offset-2 outline-blue-500;
+  outline: 2px solid oklch(0.55 0.22 25);
+  outline-offset: 2px;
+}
+
+/* ── Details/summary refinements ── */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::marker {
+  display: none;
 }
 
 /* ── Reduced motion ── */
@@ -60,4 +99,10 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ── Selection ── */
+::selection {
+  background: oklch(0.4 0.22 25 / 0.3);
+  color: oklch(0.93 0.01 260);
 }

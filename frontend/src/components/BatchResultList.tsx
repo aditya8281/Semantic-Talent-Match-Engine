@@ -15,7 +15,7 @@ function ExperienceBadge({ years, level }: { years: number | null; level: string
   if (years != null) parts.push(`${years}y exp`);
   if (level) parts.push(level.charAt(0).toUpperCase() + level.slice(1));
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-gray-500 bg-gray-100 rounded-full px-2 py-0.5">
+    <span className="inline-flex items-center gap-1 text-xs text-ink-300 bg-ink-700 rounded-full px-2 py-0.5">
       {parts.join(" · ")}
     </span>
   );
@@ -31,7 +31,7 @@ function ResultCard({ item }: { item: BatchResultItem }) {
   ];
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+    <div className="bg-ink-800 rounded-xl border border-ink-600 p-6">
       <div className="flex items-start gap-6">
         {/* Compact gauge */}
         <div className="flex-shrink-0 w-24">
@@ -42,7 +42,7 @@ function ResultCard({ item }: { item: BatchResultItem }) {
         <div className="flex-1 min-w-0 space-y-3">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-semibold text-gray-800 truncate">
+              <h3 className="text-sm font-semibold text-ink-50 truncate">
                 #{item.rank} &mdash; {item.filename}
               </h3>
               <ExperienceBadge years={item.experience_years} level={item.education_level} />
@@ -50,7 +50,7 @@ function ResultCard({ item }: { item: BatchResultItem }) {
                 <ArchetypeBadge archetype={item.meta_judge.archetype} confidence={item.meta_judge.confidence} />
               )}
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">{item.explanation}</p>
+            <p className="text-xs text-ink-200 mt-0.5">{item.explanation}</p>
           </div>
 
           {/* Judge scores mini-bars */}
@@ -61,11 +61,11 @@ function ResultCard({ item }: { item: BatchResultItem }) {
                 if (v == null) return null;
                 return (
                   <div key={key} className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-medium text-gray-500 w-6 text-right">{label}</span>
-                    <div className="w-12 bg-gray-100 rounded-full h-1.5 overflow-hidden">
-                      <div className="h-full rounded-full bg-blue-400 transition-all" style={{ width: `${Math.round(v * 100)}%` }} />
+                    <span className="text-[10px] font-medium text-ink-300 w-6 text-right">{label}</span>
+                    <div className="w-12 bg-ink-600 rounded-full h-1.5 overflow-hidden">
+                      <div className="h-full rounded-full bg-silk-400 transition-all" style={{ width: `${Math.round(v * 100)}%` }} />
                     </div>
-                    <span className="text-[10px] text-gray-600 w-5">{Math.round(v * 100)}</span>
+                    <span className="text-[10px] text-ink-300 w-5">{Math.round(v * 100)}</span>
                   </div>
                 );
               })}
@@ -82,12 +82,12 @@ function ResultCard({ item }: { item: BatchResultItem }) {
           {/* Skill breakdown */}
           {item.skill_breakdown && item.skill_breakdown.length > 0 && (
             <details className="group mt-1">
-              <summary className="text-[11px] font-medium text-gray-500 cursor-pointer hover:text-gray-700 select-none">
+              <summary className="text-[11px] font-medium text-ink-300 cursor-pointer hover:text-ink-100 select-none">
                 Skill Details ({item.skill_breakdown.length})
               </summary>
               <ul className="mt-1.5 space-y-0.5">
                 {item.skill_breakdown.map((ev, i) => (
-                  <li key={i} className="text-[11px] text-gray-500 leading-relaxed pl-2 border-l-2 border-gray-200">{ev}</li>
+                  <li key={i} className="text-[11px] text-ink-300 leading-relaxed pl-2 border-l-2 border-ink-600">{ev}</li>
                 ))}
               </ul>
             </details>
@@ -108,16 +108,16 @@ export default function BatchResultList({ results, errors }: BatchResultListProp
     <div className="mt-8">
       {/* Summary */}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-800">
+        <h2 className="text-lg font-semibold text-ink-50">
           Results ({results.length})
         </h2>
         {top && (
           <div className="text-right">
-            <span className="text-sm text-gray-500">Top match: </span>
-            <span className="text-sm font-bold text-gray-800">
+            <span className="text-sm text-ink-300">Top match: </span>
+            <span className="text-sm font-bold text-ink-50">
               {Math.round(topScore * 100)}%
             </span>
-            <span className="text-xs text-gray-400 ml-1">
+            <span className="text-xs text-ink-300 ml-1">
               &middot; {top.filename}
             </span>
           </div>
@@ -126,13 +126,13 @@ export default function BatchResultList({ results, errors }: BatchResultListProp
 
       {/* Errors */}
       {errors.length > 0 && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-          <p className="text-xs font-semibold text-red-700 mb-1">
+        <div className="mb-4 p-3 bg-red-900/30 border border-red-700/50 rounded-lg">
+          <p className="text-xs font-semibold text-red-300 mb-1">
             {errors.length} file{errors.length > 1 ? "s" : ""} skipped
           </p>
           <ul className="space-y-0.5">
             {errors.map((e, i) => (
-              <li key={i} className="text-xs text-red-600">
+              <li key={i} className="text-xs text-red-400">
                 {e.filename}: {e.error}
               </li>
             ))}

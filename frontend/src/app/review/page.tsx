@@ -82,24 +82,24 @@ export default function ReviewPage() {
   return (
     <main className="max-w-4xl mx-auto px-4 py-8">
       {/* Header */}
-      <header className="mb-10">
-        <h1 className="text-2xl font-bold text-gray-900 text-balance">Resume Analysis</h1>
-        <p className="text-base text-gray-500 mt-1 [text-wrap:pretty]">
+      <header className="mb-8">
+        <h1 className="text-2xl font-bold text-ink-50 text-balance">Resume Analysis</h1>
+        <p className="text-base text-ink-200 mt-1 [text-wrap:pretty]">
           Upload resumes (PDF) and a job description. Get ranked compatibility scores,
           skill gap analysis, and improvement suggestions.
         </p>
       </header>
 
       {/* Mode toggle */}
-      <div className="flex gap-1 bg-gray-100 rounded-lg p-1 w-fit mb-4" role="tablist" aria-label="Analysis mode">
+      <div className="flex gap-1 bg-ink-700 rounded-lg p-1 w-fit mb-4" role="tablist" aria-label="Analysis mode">
         <button
           role="tab"
           aria-selected={mode === "single"}
           onClick={() => switchMode("single")}
           className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
             mode === "single"
-              ? "bg-white text-blue-700 shadow-sm"
-              : "text-gray-500 hover:text-gray-700"
+              ? "bg-ink-800 text-silk-300 shadow-sm"
+              : "text-ink-200 hover:text-ink-50"
           }`}
         >
           Single Resume
@@ -110,8 +110,8 @@ export default function ReviewPage() {
           onClick={() => switchMode("batch")}
           className={`px-4 py-2 text-sm font-medium rounded-md transition-all ${
             mode === "batch"
-              ? "bg-white text-blue-700 shadow-sm"
-              : "text-gray-500 hover:text-gray-700"
+              ? "bg-ink-800 text-silk-300 shadow-sm"
+              : "text-ink-200 hover:text-ink-50"
           }`}
         >
           Batch ({files.length})
@@ -127,7 +127,7 @@ export default function ReviewPage() {
         />
 
         <div>
-          <label htmlFor="review-jd" className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="review-jd" className="block text-sm font-medium text-ink-200 mb-1">
             Job Description
           </label>
           <textarea
@@ -135,12 +135,12 @@ export default function ReviewPage() {
             value={jdText}
             onChange={(e) => setJdText(e.target.value)}
             placeholder="Paste the job description here..."
-            className="w-full h-32 p-3 border border-gray-300 rounded-lg resize-y focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm placeholder-gray-500"
+            className="w-full h-32 p-3 bg-ink-900 border border-ink-600 rounded-lg resize-y focus:outline-none focus:ring-2 focus:ring-silk-500 focus:border-transparent text-sm text-ink-50 placeholder-ink-400"
             disabled={loading}
             maxLength={5000}
           />
           <div className="flex items-center justify-between mt-2">
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-ink-400">
               {jdText.length < 10 ? "Min 10 characters" : `${jdText.length} / 5000`}
             </span>
           </div>
@@ -152,7 +152,7 @@ export default function ReviewPage() {
         <button
           onClick={handleAnalyze}
           disabled={!canAnalyze || loading}
-          className="px-8 py-2.5 bg-blue-600 text-white rounded-lg font-medium text-sm disabled:bg-gray-300 disabled:cursor-not-allowed hover:bg-blue-700 transition-colors"
+          className="px-8 py-2.5 bg-silk-600 text-ink-50 rounded-lg font-medium text-sm disabled:bg-ink-600 disabled:text-ink-400 disabled:cursor-not-allowed hover:bg-silk-500 transition-colors"
         >
           {loading
             ? mode === "single"
@@ -168,22 +168,22 @@ export default function ReviewPage() {
       {loading && (
         <div className="mt-8" role="status" aria-live="polite">
           <div className="flex items-center justify-center py-12">
-            <div className="animate-spin h-8 w-8 border-4 border-blue-500 border-t-transparent rounded-full" />
-            <span className="ml-3 text-sm text-gray-500">
-              Processing resume{mode === "batch" && files.length > 1 ? "s" : ""}&hellip;
+            <div className="animate-spin h-8 w-8 border-4 border-silk-500 border-t-transparent rounded-full" />
+            <span className="ml-3 text-sm text-ink-200">
+              Processing resume{mode === "batch" && files.length > 1 ? "s" : ""}…
             </span>
           </div>
           {/* Skeleton */}
           <div className="space-y-3">
-            <div className="h-4 bg-gray-100 rounded w-3/4 animate-pulse" />
-            <div className="h-4 bg-gray-100 rounded w-1/2 animate-pulse" />
-            <div className="h-4 bg-gray-100 rounded w-2/3 animate-pulse" />
+            <div className="h-4 bg-ink-700 rounded w-3/4 animate-pulse" />
+            <div className="h-4 bg-ink-700 rounded w-1/2 animate-pulse" />
+            <div className="h-4 bg-ink-700 rounded w-2/3 animate-pulse" />
           </div>
         </div>
       )}
 
       {/* Error state */}
-      {error && !showResult && <ErrorMessage message={error} onDismiss={() => setError("")} />}
+      {error && !showResult && <div className="mt-4"><ErrorMessage message={error} onDismiss={() => setError("")} /></div>}
 
       {/* Single result */}
       {singleResult && !loading && (
@@ -210,6 +210,9 @@ export default function ReviewPage() {
           adaptiveScoring={singleResult.adaptive_scoring}
           evaluation={singleResult.evaluation}
           recommendations={singleResult.recommendations}
+          evidenceGraph={singleResult.evidence_graph}
+          inferredCapabilities={singleResult.inferred_capabilities}
+          jdProfile={singleResult.jd_profile}
         />
       )}
 
@@ -244,6 +247,9 @@ export default function ReviewPage() {
                   adaptiveScoring={r.adaptive_scoring}
                   evaluation={r.evaluation}
                   recommendations={r.recommendations}
+                  evidenceGraph={r.evidence_graph}
+                  inferredCapabilities={r.inferred_capabilities}
+                  jdProfile={r.jd_profile}
                 />
               );
             })()
@@ -253,13 +259,13 @@ export default function ReviewPage() {
 
           {/* All failed */}
           {batchResult.total === 0 && batchResult.failed > 0 && (
-            <div className="mt-8 p-4 bg-red-50 border border-red-200 rounded-lg">
-              <p className="text-sm font-semibold text-red-700">
+            <div className="mt-8 p-4 bg-red-900/30 border border-red-700/50 rounded-lg">
+              <p className="text-sm font-semibold text-red-300">
                 All {batchResult.failed} file{batchResult.failed > 1 ? "s" : ""} failed
               </p>
               <ul className="mt-1 space-y-0.5">
                 {batchResult.errors.map((e, i) => (
-                  <li key={i} className="text-xs text-red-600">{e.filename}: {e.error}</li>
+                  <li key={i} className="text-xs text-red-400">{e.filename}: {e.error}</li>
                 ))}
               </ul>
             </div>
@@ -270,13 +276,13 @@ export default function ReviewPage() {
       {/* Empty state */}
       {!loading && !showResult && !error && files.length === 0 && (
         <div className="mt-10 text-center py-12 px-4">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
-            <DocumentIcon className="w-8 h-8 text-gray-400" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-ink-700 mb-4">
+            <DocumentIcon className="w-8 h-8 text-ink-300" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-2">
+          <h3 className="text-lg font-semibold text-ink-100 mb-2">
             {mode === "single" ? "Analyze one resume" : "Ready to analyze"}
           </h3>
-          <p className="text-base text-gray-500 max-w-md mx-auto [text-wrap:pretty]">
+          <p className="text-base text-ink-200 max-w-md mx-auto [text-wrap:pretty]">
             Upload one or more PDF resumes, paste a job description, and click analyze
             to get compatibility scores and detailed skill gap analysis.
           </p>

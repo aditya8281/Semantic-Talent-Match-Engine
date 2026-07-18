@@ -119,10 +119,19 @@ export function StarIcon(props: IconProps) {
   );
 }
 
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 1.5v8M4.5 6L8 9.5 11.5 6" />
+      <path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2" />
+    </Icon>
+  );
+}
+
 // Utility: wrap icon in circle background for InfoChip-style use
 export function IconCircle({
   icon: IconComponent,
-  className = "text-blue-600",
+  className = "text-silk-400",
   size = "w-5 h-5",
 }: {
   icon: typeof ClockIcon;
@@ -130,7 +139,7 @@ export function IconCircle({
   size?: string;
 }) {
   return (
-    <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-50 ${className}`}>
+    <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full bg-silk-500/20 ${className}`}>
       <IconComponent className={size} />
     </span>
   );

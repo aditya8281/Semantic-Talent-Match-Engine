@@ -8,7 +8,13 @@ venv/
 # Data
 backend/data/raw/
 backend/data/processed/
+backend/data/settings.json
+backend/data/candidate_memory/
 backend/models_cache/
+
+# Coverage
+backend/.coverage
+backend/.coverage.*
 
 # Database
 *.sqlite

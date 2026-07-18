@@ -33,7 +33,7 @@ from app.reranking.batched_ce import BatchedCEScorer
 from app.reranking.ranker import ResumeRanker
 from app.explanation.local_llm import LocalLLMExplainer
 from app.enrichment.enricher import ResumeEnricher, enrich_all_resumes
-from app.api import health, search, rank, explain, analyze as analyze_api
+from app.api import health, search, rank, explain, analyze as analyze_api, settings as settings_api, openai_proxy
 from app.api.rate_limiter import RateLimiterMiddleware
 from app.cleanup import release_thread_resources
 
@@ -293,3 +293,5 @@ app.include_router(search.router)
 app.include_router(rank.router)
 app.include_router(analyze_api.router)
 app.include_router(explain.router)
+app.include_router(settings_api.router)
+app.include_router(openai_proxy.router)

@@ -9,13 +9,13 @@ export default function SuggestionList({ suggestions }: SuggestionListProps) {
 
   return (
     <div>
-      <h4 className="text-sm font-semibold text-gray-700 mb-2">
+      <h4 className="text-sm font-semibold text-ink-100 mb-2">
         Suggestions
       </h4>
       <ul className="space-y-3">
         {suggestions.map((s, i) => (
-          <li key={i} className="flex gap-2 text-sm text-gray-700">
-            <span className="text-blue-500 mt-0.5 flex-shrink-0"><ArrowRightIcon /></span>
+          <li key={i} className="flex gap-2 text-sm text-ink-200">
+            <span className="text-silk-400 mt-0.5 flex-shrink-0"><ArrowRightIcon /></span>
             <span>{s}</span>
           </li>
         ))}
